@@ -19,9 +19,15 @@ SK.data = {
     t2: { shirt: '#7a3f8f', pants: '#2f2d38', skirt: '#2f2d38', hair: '#7b3f22', glasses: 1, style: 'long', prop: 'book', size: 1.03, angry: 1 },
     m: { shirt: '#ffffff', jacket: '#2b3340', pants: '#2b3340', hair: '#4b4642', tie: '#d8322a', style: 'bald', stache: 1, fat: 1.15, angry: 1, size: 1.12 },
     d: { shirt: '#dfe9ee', jacket: '#33605a', pants: '#3a3f4a', hair: '#3a2a20', tie: '#f6b420', glasses: 1, prop: 'book', size: 1.07, angry: 1 },
-    ece: { shirt: '#7d2230', pants: '#4a5058', skirt: '#4a5058', hair: '#8b5a2b', style: 'long', pack: '#f6b420', skin: '#f0c7a4', tie: '#2b3340' }
+    ece: { shirt: '#7d2230', pants: '#4a5058', skirt: '#4a5058', hair: '#8b5a2b', style: 'long', pack: '#f6b420', skin: '#f0c7a4', tie: '#2b3340' },
+    anne: { shirt: '#c46a7a', pants: '#3b4654', skirt: '#4d6a78', hair: '#5a3420', style: 'long', skin: '#eec09a', size: 1.02 }, baba: { shirt: '#5f7f9c', pants: '#3a3f4a', hair: '#3a2a20', stache: 1, size: 1.07 }, sofor: { shirt: '#dfe3e6', jacket: '#2f4a6b', pants: '#2f2d38', hair: '#8b8580', style: 'cap', stache: 1, size: 1.05 }
   },
-  names: { k: 'Rıza Usta', t: 'Nöbetçi öğretmen', t2: 'Nöbetçi öğretmen', m: 'Müdür yardımcısı', d: 'Ders öğretmeni', ece: 'Ece' },
+  // sokaktaki ve servisteki insanlar
+  pupils: [
+    { shirt: '#7d2230', pants: '#4a5058', hair: '#2b211b', pack: '#2f63a8', tie: '#2b3340' }, { shirt: '#7d2230', pants: '#4a5058', skirt: '#4a5058', hair: '#6b3f22', style: 'long', pack: '#d9772b', tie: '#2b3340' }, { shirt: '#7d2230', pants: '#4a5058', hair: '#8b5a2b', pack: '#2f8a4a', skin: '#f0c7a4', size: .95 }, { shirt: '#7d2230', pants: '#4a5058', skirt: '#4a5058', hair: '#1f1a18', style: 'long', pack: '#c1202b', glasses: 1, size: .95 },
+    { shirt: '#7d2230', pants: '#4a5058', hair: '#3a2a20', pack: '#f6b420', size: .9 }, { shirt: '#4d7a78', pants: '#5a5348', hair: '#b9b4ae', stache: 1, glasses: 1 }, { shirt: '#d9a32b', pants: '#2b3340', hair: '#5a3420', style: 'long' }, { shirt: '#3d6b4a', pants: '#3b4654', hair: '#2b211b', size: 1.06 }
+  ],
+  names: { k: 'Rıza Usta', t: 'Nöbetçi öğretmen', t2: 'Nöbetçi öğretmen', m: 'Müdür yardımcısı', d: 'Ders öğretmeni', ece: 'Ece', anne: 'Annen', baba: 'Baban', sofor: 'Servisçi' },
   say: {
     k: { spot: ['Hop! Parasını ödedin mi?', 'Dur bakayım, o tost kimin?', 'Hırsız var! Yakalayın!'], hm: ['Hmm?', 'Kim var orada?'], lost: ['Nereye gitti bu?', 'Kantini boş bırakamam!'], got: 'Rıza Usta seni yakaladı!' },
     t: { spot: ['Sen! Gel buraya!', 'O çantada ne var?', 'Numaran kaç senin?'], hm: ['Koridorda koşma!', 'Ne o elindeki?'], lost: ['Bir daha görmeyeyim!', 'Kaçtı yine...'], got: 'Nöbetçi öğretmen seni yakaladı!' },

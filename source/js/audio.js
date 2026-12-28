@@ -18,6 +18,9 @@ function music() {
 }
 const N = () => ac ? ac.currentTime + .01 : 0;
 const sfx = {
+  horn: () => { const t = N(); for (const d of [0, .22]) { tone(392, t + d, .16, 'square', .07); tone(494, t + d, .16, 'square', .07); } }, motor: (k, v = 0) => { const t = N(); tone(46 + v * 5, t, .24, 'sawtooth', .07 * k, 48 + v * 5); noise(t, .22, 160 + v * 30, .16 * k, 'lowpass'); },
+  bird: () => { const t = N(), b = 2400 + Math.random() * 1400; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(b, t + i * .13, .09, 'sine', .035, b * (1.15 + Math.random() * .3)); }, purr: () => { const t = N(); tone(620, t, .3, 'triangle', .1, 440); for (let i = 0; i < 9; i++) noise(t + .3 + i * .07, .05, 120, .3, 'lowpass'); },
+  crunch: () => { const t = N(); for (let i = 0; i < 4; i++) noise(t + i * .14, .07, 1700 + i * 250, .2); }, alarm: () => { const t = N(); for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) tone(1320, t + j * .55 + i * .12, .07, 'square', .07); },
   step: k => { noise(N(), .07, 300 + Math.random() * 160, .16 * k, 'lowpass'); }, grab: () => { const t = N(); tone(520, t, .09, 'triangle', .25, 780); tone(980, t + .07, .14, 'triangle', .22); }, rustle: () => noise(N(), .08, 3200, .06),
   bank: n => { const t = N(); for (let i = 0; i < Math.min(8, 2 + n); i++) tone(f([72, 76, 79, 84, 88, 91, 96, 100][i]), t + i * .07, .2, 'triangle', .2); noise(t, .12, 6500, .1, 'highpass'); },
   spot: () => { const t = N(); tone(300, t, .12, 'square', .16, 620); tone(620, t + .12, .3, 'square', .16, 600); }, hm: () => tone(210, N(), .22, 'triangle', .22, 290), caught: () => { const t = N();[62, 61, 60, 59].forEach((n, i) => tone(f(n), t + i * .24, i === 3 ? .8 : .22, 'sawtooth', .16, f(n - (i === 3 ? 2 : 0)))); },

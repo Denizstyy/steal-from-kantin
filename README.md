@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/ku
 ```
 
 ## Android
-[Steal-from-Kantin-v5.1.apk](release/Steal-from-Kantin-v5.1.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+[Steal-from-Kantin-v6.0.apk](release/Steal-from-Kantin-v6.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
 
 ## Windows ve diğerleri
 Depoyu zip olarak indir, `source/index.html` dosyasını Chrome, Edge veya Firefox'ta aç.

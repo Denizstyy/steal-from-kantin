@@ -1,0 +1,49 @@
+// Sabah bölümü: evden çıkış, servis, araba, yürüme, atlama, geç kalma, trafik, sınırlar
+const { open, ok, exit, tick, at, snap } = require('./lib');
+(async () => {
+  const { p, errs, close } = await open();
+  const g = f => p.evaluate(f), T = () => g(() => { const s = SK.sabah.test; return { on: SK.sabah.on, t: s.t, bag: s.bagOn, fed: s.fed, out: s.out, ride: s.ride && s.ride.k, bus: [s.bus.on, s.bus.x, s.bus.v], here: s.busHere, st: SK.game.st, x: SK.game.P.x, z: SK.game.P.z, target: SK.game.target && SK.game.target.k, how: SK.sabah.how }; });
+  const sar = async (n, f) => { for (let i = 0; i < n; i++) { await tick(p, 10); if (await p.evaluate(f)) return true; if (i % 4 === 0) await p.waitForTimeout(1); } return false; };
+  const bekle = async () => { await p.waitForTimeout(520); await tick(p, 2); };
+  const bas = async s => { await p.keyboard.down('e'); await tick(p, Math.ceil(s * 30)); await p.keyboard.up('e'); };
+  const bak = (x, y, z) => p.evaluate(([x, y, z]) => { const P = SK.game.P, dx = x - P.x, dz = z - P.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(y - 1.56, Math.hypot(dx, dz)); }, [x, y, z]);
+  const git = async (x, z, s = 12) => { await p.keyboard.down('w'); let r = false; for (let i = 0; i < s * 6; i++) { await bak(x, 1.56, z); await tick(p, 5); const q = await T(); if (!q.on || Math.hypot(q.x - x, q.z - z) < .45) { r = true; break; } } await p.keyboard.up('w'); await tick(p, 8); return r; };
+  const basla = (d = 1) => p.evaluate(d => { SK.set.scare = false; Object.assign(SK.game.save, { day: d, seen: 1023, tut: true }); SK.game.morning(); }, d);
+  const cik = async () => { await bak(84.7, 1, 23.6); await tick(p, 2); await bas(.5); await git(87.4, 24); await git(87.4, 26.2); await git(89, 28.9); await bak(89, 1.1, 30); await tick(p, 2); await bas(.4); await tick(p, 20); await git(89, 31.4); };
+
+  await g(() => { Object.assign(SK.game.save, { seen: 1023, tut: true }); SK.game.brief(); });
+  ok('gün ekranında iki seçenek: evden çık, doğrudan okula', await p.isVisible('#go') && await p.isVisible('#direct') && (await p.textContent('#go')).includes('Evden çık'));
+  await p.click('#go'); await tick(p, 2); let s = await T(); ok('gün evde, yatak odasında başlıyor', s.on && s.x > 84 && s.x < 90 && s.z < 25, `${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
+  // çantasız kapı açılmaz
+  await git(87.4, 24); await git(87.4, 26.2); await git(89, 28.9); await bak(89, 1.1, 30); await tick(p, 2); ok('kapıya bakınca "Kapıyı aç"', (await T()).target === 'kapi'); await bas(.4); await git(89, 31.4, 2); s = await T(); ok('çantasız dışarı çıkılmıyor, anne uyarıyor', s.z < 30 && (await p.textContent('#say')).includes('Çantanı unuttun'));
+  await git(91.2, 28.4); await bak(91.85, .8, 27.2); await tick(p, 2); await bas(1.4); s = await T(); ok('kahvaltı yapılabiliyor', s.fed);
+  await git(87.4, 26.2); await git(87.4, 24); await git(85.9, 24); await bak(84.65, 1, 23.65); await tick(p, 2); await bas(.5); ok('çanta alındı', (await T()).bag); await git(87.4, 24); await git(87.4, 26.2); await git(89, 28.9); await bak(89, 1.1, 30); await tick(p, 2); await bas(.4); await tick(p, 20); await git(89, 31.4); s = await T(); ok('kapı açılıyor, sokağa çıkılıyor', s.out && s.z > 30.4, s.z.toFixed(1)); await snap(p, 'sabah-sokak');
+  // servis
+  await git(80, 31.5); await git(77.5, 32.6); await git(72.4, 32.6); ok('servis durağa geliyor', await sar(120, () => SK.sabah.test.busHere)); await bak(72.2, 1.5, 34); await tick(p, 2); await snap(p, 'sabah-servis'); ok('"Servise bin" çıkıyor', (await T()).target === 'servis'); await bas(.35); await bekle(); s = await T(); ok('servise binildi', s.ride === 'servis'); await p.evaluate(() => { SK.game.P.pitch = -.05; }); await tick(p, 20); await snap(p, 'sabah-servis-ic'); await p.evaluate(() => SK.game.P.yaw -= 1.1); await tick(p, 30); await snap(p, 'sabah-servis-cam');
+  ok('servis okulun önünde indiriyor', await sar(160, () => !SK.sabah.test.ride && SK.game.st === 'play' || SK.game.st === 'fade')); await bekle(); s = await T(); ok('kapının önündeyiz', !s.ride && Math.abs(s.x) < 6 && s.z > 30.5, `${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); await snap(p, 'sabah-okul');
+  await git(0, 31.6); await git(0, 29.5, 3); await bekle(); s = await g(() => ({ on: SK.sabah.on, st: SK.game.st, z: SK.game.P.z, t: SK.game.time, q: SK.mornG.visible })); ok('kapıdan girince okul günü başlıyor', !s.on && s.st === 'play' && s.z < 29 && s.t < 1 && !s.q, JSON.stringify(s)); await tick(p, 60); ok('bahçede kapı kapanıyor', await g(() => { SK.game.P.z = 29; SK.game.P.x = 0; SK.game.key.KeyS = true; SK.game.P.yaw = 0; for (let i = 0; i < 60; i++) SK.game.tick(1 / 30); SK.game.key.KeyS = false; return SK.game.P.z < 29.8; }));
+
+  // araba
+  await basla(1); await tick(p, 2); await cik(); ok('ikinci sabah da çıkılıyor', (await T()).out); await git(97, 31.3); await git(98.6, 30.6); await snap(p, 'sabah-baba'); await bak(100, 1, 27.8); await tick(p, 2); s = await T(); ok('"Babanın arabasına bin" çıkıyor', s.target === 'araba', s.target); await bas(.4); await bekle(); ok('arabaya binildi', (await T()).ride === 'araba'); await tick(p, 20); await snap(p, 'sabah-araba-ic');
+  const t0 = (await T()).t; ok('araba okula götürüyor', await sar(200, () => !SK.sabah.test.ride && SK.game.st === 'play' || SK.game.st === 'fade')); await bekle(); s = await T(); ok('arabadan inildi', !s.ride && Math.abs(s.x) < 6, `${(s.t - t0).toFixed(0)} sn sürdü`);
+
+  // yürüyerek, geç kalarak
+  await basla(1); await tick(p, 2); await cik(); await git(80, 31.5); for (const [x, z] of [[77.3, 32.6], [70.5, 32.6], [69.3, 31.4], [57, 31.6]]) await git(x, z, 14); await sar(80, () => SK.sabah.test.yaya && SK.sabah.test.light < 3); for (const [x, z] of [[47.6, 31.7], [24, 31.6], [2, 31.6]]) await git(x, z, 16); s = await T(); ok('yürüyerek okula varılıyor', s.on && s.x < 3 && s.how === 'yaya', `${s.t.toFixed(0)} sn`);
+  await g(() => SK.sabah.zaman(175)); await git(0, 31.6); await git(0, 29.5, 3); await bekle(); const late = await g(() => SK.game.time); ok('geç kalınca teneffüs kısalıyor', late >= 15 && late < 22, late.toFixed(1));
+
+  // trafik oyuncuya çarpmaz
+  await basla(1); await tick(p, 2); await g(() => { const s = SK.sabah.test; Object.assign(SK.game.P, { x: 64, z: 38.25 }); }); let min = 99, durdu = false; for (let i = 0; i < 90; i++) { await tick(p, 5); const q = await g(() => { const P = SK.game.P, V = SK.sabah.test.V.filter(v => v.on && v.lane === 'e' && v.x < P.x); return [Math.hypot(P.x - 64, P.z - 38.25), Math.min(99, ...V.map(v => P.x - v.x - v.len / 2)), V.some(v => v.v < .1)]; }); min = Math.min(min, q[1]); durdu = durdu || q[2] && q[1] < 3; if (q[0] > .6) min = -1; } ok('araba yoldaki oyuncuya çarpmadan duruyor', durdu && min > .5, min.toFixed(2)); ok('sürücü uyarısı', await g(() => SK.sabah.test.V.some(v => v.horn > -5)));
+  // araçlar birbirine girmez
+  await g(() => { SK.game.P.x = 86.6; SK.game.P.z = 22.9; }); let cak = 0; for (let i = 0; i < 300; i++) { await tick(p, 6); cak += await g(() => { const V = SK.sabah.test.V.filter(v => v.on); let n = 0; for (const a of V) for (const b of V) if (a !== b && a.c.x0 < b.c.x1 && a.c.x1 > b.c.x0 && a.c.z0 < b.c.z1 && a.c.z1 > b.c.z0) n++; return n; }); } ok('60 saniyede araçlar iç içe geçmiyor', !cak, cak);
+  // beklenmezse servis ve baba gider, okula yine yürünür
+  await g(() => SK.sabah.zaman(152)); await tick(p, 900); s = await g(() => { const s = SK.sabah.test; return [s.bus.on, s.bus.s, s.dad.lane]; }); ok('beklenmeyen servis ve baba yola çıkıyor', s[1] > 60 && s[2] === 'w', JSON.stringify(s));
+  // sınırlar: rastgele yürüyüş
+  await basla(1); await g(() => { SK.game.doAct({ fn() { } }); SK.game.P.x = 60; SK.game.P.z = 32; }); let dis = 0; for (let i = 0; i < 160; i++) { await p.evaluate(() => { const K = SK.game.key; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) K[k] = Math.random() < .45; K.ShiftLeft = true; SK.game.P.yaw += (Math.random() - .5) * 2; if (Math.random() < .3) SK.game.jump(); }); await tick(p, 25); if (!await g(() => SK.sabah.on)) break; dis += await g(() => { const P = SK.game.P; return !(P.x >= -13 && P.x <= 118 && P.z >= 14 && P.z <= 43.6 && Number.isFinite(P.y) && P.y > -.3 && P.y < .1) ? 1 : 0; }); } await g(() => { for (const k in SK.game.key) SK.game.key[k] = false; }); ok('rastgele yürüyüşte harita dışına çıkılmıyor', !dis, dis);
+  // duraklatıp atlama
+  await basla(2); await tick(p, 5); await g(() => SK.game.pause()); ok('mola ekranında "Okula atla"', await p.isVisible('#direct')); await p.click('#direct'); ok('atlayınca okul başlıyor', await g(() => !SK.sabah.on && SK.game.st === 'play' && SK.game.P.z === 27.5 && !document.body.classList.contains('sabah')));
+  await basla(2); await g(() => SK.game.pause()); await p.click('#bk'); ok('günü bırakınca ana menü', await g(() => SK.game.st === 'title' && !SK.sabah.on && !SK.mornG.visible));
+  // İngilizce
+  await g(() => { SK.setLang('en'); SK.i18n.missing.clear(); SK.game.brief(); SK.game.morning(); }); await tick(p, 2); await cik(); await tick(p, 200); await git(98.6, 30.8); await bak(100, 1, 27.8); await tick(p, 2); await bas(.4); await bekle(); for (let i = 0; i < 30; i++) await tick(p, 30); await g(() => { SK.game.pause(); }); const m = await g(() => [...SK.i18n.missing]); ok('İngilizcede eksik metin yok', !m.length, m.join(' | '));
+  const src = require('fs').readFileSync(__dirname + '/../source/js/sabah.js', 'utf8') , en = await g(() => Object.keys(SK.i18n.EN)); const uk = [...src.matchAll(/(?:T\(|lab: |talk\([^']*|\? |: |\[|, )'([^'\\]*[ışğüöçİŞĞÜÖÇ? !.][^'\\]*(?:\\'[^'\\]*)*)'/g)].map(x => x[1].replace(/\\'/g, "'")).filter(x => /[A-ZÇĞİÖŞÜ]/.test(x[0]) && !en.includes(x)); ok('kaynaktaki bütün cümleler sözlükte', !uk.length, uk.join(' | '));
+  ok('sayfa hatası yok', !errs.length, errs.slice(0, 3).join()); await close(); exit();
+})();

@@ -1,3 +1,12 @@
+# V6.0: evden okula
+
+- Gün artık evde başlar: odandan çantanı alır, istersen kahvaltı yapar, kapıdan çıkarsın. Kahvaltı o gün 2 saniye daha uzun koşturur.
+- Okula üç yol var: durağa gelen servise binmek, babanın arabasıyla gitmek ya da kaldırımdan yürümek. Araçta etrafa bakabilirsin.
+- Yeni mahalle: apartmanlar, dükkânlar, park, durak, trafik ışığı, arabalar, yayalar ve bir kedi. Arabalar kırmızıda ve önlerine çıkınca durur, oyuncuya çarpmaz.
+- Sabah saati 07.40'ta başlar. 08.20'den sonra varırsan ilk teneffüs en çok 30 saniye kısalır.
+- Evden çıkmak istemezsen gün ekranında "Doğrudan okula", mola ekranında "Okula atla" var.
+- Eski kayıtlar aynen çalışır.
+
 # V5.1: zıplama
 
 - Boşluk tuşu veya "Zıpla" düğmesiyle zıplanır. Masalara, banklara, sıralara ve kantin tezgâhına çıkılabilir.

@@ -4,13 +4,16 @@ window.SK = window.SK || {};
 const H = 4, X0 = -24, X1 = 24, Z0 = -10.5, Z1 = 10.5, CS = 0.5;
 const NX = 96, NZ = 82, NF = 3, GZ = 30.5; // GZ: bahçenin güney sınırı
 const colliders = [];            // {x0,y0,z0,x1,y1,z1}
+const mcol = []; let sink = colliders, act = colliders; // mcol: mahalle çarpışmaları; act: o an geçerli liste
+let gateC = null, morn = false;  // okul kapısı sabah açıktır
 const lamps = [];                // {x,y,z,f,c:[r,g,b],i}
 const buckets = {};              // bucket adı -> {p,n,c,uv,idx}
 const root = new THREE.Group();
 const floorsG = [0, 1, 2].map(() => { const g = new THREE.Group(); root.add(g); return g; });
 const always = new THREE.Group(); root.add(always);
 const outG = new THREE.Group(); root.add(outG); // bahçe ve dış cephe
-const grp = f => f === 's' || f === 'a' ? always : f === 'o' ? outG : floorsG[f];
+const mornG = new THREE.Group(), gateG = new THREE.Group(); root.add(mornG); outG.add(gateG); mornG.visible = false; // mahalle (yalnız sabah) ve bahçe kapısı
+const grp = f => f === 's' || f === 'a' ? always : f === 'o' ? outG : f === 'm' || f === 'h' ? mornG : f === 'g' ? gateG : floorsG[f];
 const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 /* ---------- geometri kovaları ---------- */
@@ -18,7 +21,8 @@ function bucket(f, mat) { const k = f + ':' + mat; return buckets[k] || (buckets
 function face(b, o, u, v, n, c) {
   // o köşe, u ve v kenar vektörleri
   const lu = Math.hypot(...u), lv = Math.hypot(...v);
-  const su = lu < 1.3 ? 1 : Math.ceil(lu / 1), sv = lv < 1.3 ? 1 : Math.ceil(lv / 1);
+  const D = b.f === 'o' || b.f === 'm' || b.f === 'g', Su = D ? 12 : 1, Sv = D ? n[1] ? 12 : 1.6 : 1; // dışarıda lamba yok: geniş yüzler yeter
+  const su = lu < 1.3 ? 1 : Math.ceil(lu / Su), sv = lv < 1.3 ? 1 : Math.ceil(lv / Sv);
   const base = b.p.length / 3;
   for (let j = 0; j <= sv; j++) for (let i = 0; i <= su; i++) {
     const a = i / su, d = j / sv;
@@ -46,7 +50,7 @@ function box(f, x0, y0, z0, x1, y1, z1, color, o = {}) {
   F('w', [x0, y0, z0], [0, 0, dz], [0, dy, 0], [-1, 0, 0]);
   if (o.solid) solid(x0, y0, z0, x1, y1, z1);
 }
-function solid(x0, y0, z0, x1, y1, z1) { colliders.push({ x0, y0, z0, x1, y1, z1 }); }
+function solid(x0, y0, z0, x1, y1, z1) { sink.push({ x0, y0, z0, x1, y1, z1 }); }
 function geo(f, g, x, y, z, color, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
   g = g.clone().applyMatrix4(m);
@@ -259,7 +263,7 @@ function build() {
     // koridor zemininde renkli yol çizgisi
     for (const z of [-1.9, 1.86]) box(f, X0, f * H, z, X1, f * H + .006, z + .06, BAND[f], { skip: 'bnsew' });
   }
-  lobby(); bahce(); ortaokul(); lise(); shadows(); finishFx();
+  lobby(); bahce(); sink = mcol; SK.mahalle.build({ box, geo, cyl, panel, txt, solid, tree, softRect }); sink = colliders; ortaokul(); lise(); shadows(); finishFx();
 }
 // Okulun amblemi: elmas içinde açık kitap
 function emblem(c, x, y, r) {
@@ -364,9 +368,9 @@ let _fw; function facWin(ax, k, c, y, w, h, n) { // kırmızı-gri cephedeki bey
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), _fw); ax === 'x' ? m.position.set(c, y + h / 2, k + .03) : (m.position.set(k - .03, y + h / 2, c), m.rotation.y = -Math.PI / 2); outG.add(m);
   b(L - .1, y - .1, L + w + .1, y, .1); b(L - .1, y + h, L + w + .1, y + h + .1, .1); for (let i = 0; i <= n; i++) { const a = L + i * w / n; b(a - .05, y, a + .05, y + h, .09); } b(L, y + h * .32, L + w, y + h * .32 + .05, .07);
 }
-function tree(x, z, k) { geo('o', cyl(.13 * k, .2 * k, 2 * k), x, k, z, '#6b4c35'); for (const [a, b, c, r] of [[0, 2.7, 0, 1], [.6, 2.3, .3, .7], [-.6, 2.4, -.2, .75], [.1, 3.3, -.2, .7]]) geo('o', new THREE.SphereGeometry(r * k, 10, 8), x + a * k, b * k, z + c * k, b > 3 ? '#6fae55' : '#558f45'); }
+function tree(x, z, k, f = 'o') { geo(f, cyl(.13 * k, .2 * k, 2 * k), x, k, z, '#6b4c35'); for (const [a, b, c, r] of [[0, 2.7, 0, 1], [.6, 2.3, .3, .7], [-.6, 2.4, -.2, .75], [.1, 3.3, -.2, .7]]) geo(f, new THREE.SphereGeometry(r * k, 10, 8), x + a * k, b * k, z + c * k, b > 3 ? '#6fae55' : '#558f45'); }
 function bahce() {
-  box('o', -40, -.3, Z1 + .1, 40, 0, GZ, '#ffffff', { mat: 'brick', skip: 'bnsew' }); box('o', -60, -.4, GZ, 60, -.02, 60, '#7d7f80', { skip: 'bnsew' }); box('o', -60, -.4, Z0, -40, -.02, GZ, '#86a06c', { skip: 'bnsew' });
+  box('o', -40, -.3, Z1 + .1, 40, 0, GZ, '#ffffff', { mat: 'brick', skip: 'bnsew' }); box('o', -60, -.4, Z0, -40, -.02, GZ, '#86a06c', { skip: 'bnsew' });
   const zf = 10.62, zf2 = 10.78;
   // ana cephe: alt kat açık gri, üst iki kat antrasit; giriş boşluğu
   const F = (a, b, y0, y1, c, t = zf2) => box('o', a, y0, zf, b, y1, t, c, { skip: 'n' });
@@ -396,9 +400,9 @@ function bahce() {
   for (let z = 13.6; z < 29; z += .5) box('o', 11.9, 0, z, 11.95, 1.05, z + .05, '#c9ced2', { skip: 'b' }); box('o', 11.86, 1.02, 13.6, 11.99, 1.09, 29, '#c9ced2'); solid(11.85, 0, 13.6, 12, 1.1, 29);
   // bahçe duvarı ve kapı
   const fence = (ax, k, a, b) => { ax === 'x' ? box('o', a, 0, k - .1, b, .7, k + .1, LGR) : box('o', k - .1, 0, a, k + .1, .7, b, LGR); for (let u = a + .1; u < b; u += .28) ax === 'x' ? box('o', u, .7, k - .02, u + .05, 2, k + .02, ANT, { skip: 'b' }) : box('o', k - .02, .7, u, k + .02, 2, u + .05, ANT, { skip: 'b' }); ax === 'x' ? box('o', a, 1.85, k - .03, b, 1.93, k + .03, ANT) : box('o', k - .03, 1.85, a, k + .03, 1.93, b, ANT); ax === 'x' ? solid(a, 0, k - .15, b, 2, k + .15) : solid(k - .15, 0, a, k + .15, 2, b); };
-  fence('x', 30, -23.6, -2.2); fence('x', 30, 2.2, WX); fence('z', -23.6, 10.8, 30); solid(-2.2, 0, 29.95, 2.2, 2.4, 30.2);
+  fence('x', 30, -23.6, -2.2); fence('x', 30, 2.2, WX); fence('z', -23.6, 10.8, 30); solid(-2.2, 0, 29.95, 2.2, 2.4, 30.2); gateC = colliders[colliders.length - 1];
   for (const x of [-2.5, 2.1]) box('o', x, 0, 29.8, x + .4, 2.9, 30.2, KIR, { solid: 1 }); box('o', -2.6, 2.9, 29.75, 2.6, 3.6, 30.25, KIR); panel('o', 0, 3.25, 29.73, 4.6, .55, 'n', txt('OKUL ÇIKIŞI', KIR, '#fff', 'Paytone One', .8), 128);
-  for (let x = -2; x < 2; x += .25) box('o', x, .1, 29.98, x + .05, 2.3, 30.03, ANT); box('o', -2.1, 1.2, 29.96, 2.1, 1.28, 30.05, ANT);
+  for (let x = -2; x < 2; x += .25) box('g', x, .1, 29.98, x + .05, 2.3, 30.03, ANT); box('g', -2.1, 1.2, 29.96, 2.1, 1.28, 30.05, ANT); panel('o', 0, 3.25, 30.27, 4.6, .55, 's', txt('KANTİN KOLEJİ', KIR, '#fff', 'Paytone One', .8), 128);
   for (const [x, z, k] of [[-20.5, 14.5, 1], [-20.8, 21.5, 1.15], [-20.3, 27, .95], [-13, 27.8, 1]]) { tree(x, z, k); box('o', x - .7, 0, z - .7, x + .7, .3, z + .7, LGR, { skip: 'b' }); solid(x - .7, 0, z - .7, x + .7, 2, z + .7); }
   for (const x of [-16.5, -9.5]) { box('o', x - .9, .42, 27.6, x + .9, .48, 28, WOOD); for (const s of [-.75, .65]) box('o', x + s, 0, 27.65, x + s + .1, .42, 27.95, DARK); solid(x - .9, 0, 27.6, x + .9, .5, 28); }
   // güneşin gölgeleri
@@ -412,8 +416,8 @@ function bahce() {
   for (const [x0, x1] of [[-23.2, -7.2], [6, 11.2]]) { box('o', x0, 0, 10.8, x1, .35, 11.7, '#c9ced2', { skip: 'b', solid: 1 }); box('o', x0 + .08, .35, 10.88, x1 - .08, .37, 11.62, '#5a4030', { skip: 'b' }); for (let x = x0 + .3, i = 0; x < x1 - .2; x += .42, i++) { const z = 11.05 + (i % 3) * .2; geo('o', new THREE.SphereGeometry(.2, 7, 6), x, .46, z, i % 2 ? '#3f7d3c' : '#56934a'); for (const o of [-.1, .08]) geo('o', new THREE.SphereGeometry(.06, 6, 5), x + o, .63 + o * .3, z + .08, ['#e33a3f', '#ffd34a', '#ffffff'][i % 3]); } }
   // çevre: sokak, evler, ağaçlar
   [[-34, 44, 9, 9, '#d8c3a0'], [-20, 47, 10, 12, '#c98f78'], [-6, 46, 8, 8, '#e0d3b8'], [8, 48, 11, 13, '#b9c2c4'], [24, 45, 9, 9, '#d9b28c']].forEach(([x, z, w, h, c]) => { box('o', x - w / 2, 0, z, x + w / 2, h, z + 8, c, { skip: 'bs' }); box('o', x - w / 2 - .3, h, z - .3, x + w / 2 + .3, h + .5, z + 8, '#9c4a38'); for (let i = 0; i < 3; i++) for (let j = 0; j < h / 3.2 - .6; j++) box('o', x - w * .34 + i * w * .27, 1.4 + j * 3, z - .04, x - w * .34 + i * w * .27 + 1.3, 2.9 + j * 3, z, '#5d7383', { skip: 's' }); });
-  for (let i = 0; i < 9; i++) tree(-32 + i * 7.5, 37 + (i % 3) * 2, 1.5 + (i % 2) * .4); for (let i = 0; i < 4; i++) tree(-30 - (i % 2) * 3, 12 + i * 6, 1.8);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 14), new THREE.MeshBasicMaterial({ side: 1, fog: false, depthWrite: false, map: canvasTex(1024, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h * .55); g.addColorStop(0, '#3f86c9'); g.addColorStop(.6, '#8dbfe6'); g.addColorStop(1, '#dfeaf0'); c.fillStyle = g; c.fillRect(0, 0, w, h); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 34; i++) { const x = r() * w, y = h * (.12 + r() * .32), q = 18 + r() * 34; for (let k = 0; k < 12; k++) { const X = x + (r() - .5) * q * 4.6, Y = y + (r() - .5) * q * .7, R = q * (.35 + r() * .6); for (const o of [-w, 0, w]) { const G = c.createRadialGradient(X + o, Y, 0, X + o, Y, R); G.addColorStop(0, '#ffffff70'); G.addColorStop(1, '#ffffff00'); c.fillStyle = G; c.fillRect(X + o - R, Y - R, R * 2, R * 2); } } } }) })); sky.renderOrder = -3; outG.add(sky);
+  for (let i = 0; i < 4; i++) tree(-30 - (i % 2) * 3, 12 + i * 6, 1.8);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 14), new THREE.MeshBasicMaterial({ side: 1, fog: false, depthWrite: false, map: canvasTex(1024, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h * .55); g.addColorStop(0, '#3f86c9'); g.addColorStop(.6, '#8dbfe6'); g.addColorStop(1, '#dfeaf0'); c.fillStyle = g; c.fillRect(0, 0, w, h); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 34; i++) { const x = r() * w, y = h * (.12 + r() * .32), q = 18 + r() * 34; for (let k = 0; k < 12; k++) { const X = x + (r() - .5) * q * 4.6, Y = y + (r() - .5) * q * .7, R = q * (.35 + r() * .6); for (const o of [-w, 0, w]) { const G = c.createRadialGradient(X + o, Y, 0, X + o, Y, R); G.addColorStop(0, '#ffffff70'); G.addColorStop(1, '#ffffff00'); c.fillStyle = G; c.fillRect(X + o - R, Y - R, R * 2, R * 2); } } } }) })); sky.renderOrder = -3; outG.add(sky); SK.sky = sky;
 }
 const d = (c, s) => ({ c, w: 1.4, leaf: s });
 function ortaokul() {
@@ -605,6 +609,7 @@ function softRect(f, x0, z0, x1, z1, y, m, a) { // kenarı yumuşayan koyu dikd�
 }
 function pool(f, x, y, z, rx, rz, c, a) { fxq(f, 'pool', [[x - rx, y, z - rz], [x + rx, y, z - rz], [x + rx, y, z + rz], [x - rx, y, z + rz]], col(c), a, 1); }
 function shadows() {
+  for (const c of mcol) if (c.z1 > 30 && c.y1 > .4 || c.x1 < 82 && c.y1 > .4) softRect('m', c.x0, c.z0, c.x1, c.z1, (c.z0 > 32.95 && c.z1 < 40 ? -.1 : .02), .35, .3);
   for (const c of colliders) {
     const f = Math.round(c.y0 / H), Y = f * H; if (Math.abs(c.y0 - Y) > .1 || c.y1 < Y + .3 || f > 2) continue;
     const tall = c.y1 > Y + 3.4, out = c.z0 > 10.55; let { x0, x1, z0, z1 } = c;
@@ -651,7 +656,9 @@ function finish() {
   const mats = { plain: new THREE.MeshBasicMaterial({ vertexColors: true }), tile: new THREE.MeshBasicMaterial({ vertexColors: true, map: tile }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), gloss: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .74, map: gloss }), brick: new THREE.MeshBasicMaterial({ vertexColors: true, map: brick }) };
   for (const k in buckets) {
     const b = buckets[k], P = b.p, N = b.n, C = b.c;
-    if (b.f === 'o') for (let i = 0; i < P.length; i += 3) { // güneş ışığı
+    if (b.f === 'h') for (let i = 0; i < P.length; i += 3) { // evin içi: yumuşak sabah ışığı, pencereye bakan yüzler daha aydınlık
+      const e = b.mat === 'glow' ? 1 : N[i + 1] > .5 ? .9 : N[i + 1] < -.5 ? .86 : (.74 + .1 * N[i + 2] + .05 * N[i]) * (.8 + .2 * Math.min(1, P[i + 1] / .6)); C[i] *= e; C[i + 1] *= e * .975; C[i + 2] *= e * .92;
+    } else if (b.f === 'o' || b.f === 'm' || b.f === 'g') for (let i = 0; i < P.length; i += 3) { // güneş ışığı
       const n = Math.max(0, N[i] * -.42 + N[i + 1] * .74 + N[i + 2] * .52), a = .56 + .1 * N[i + 1], ao = N[i + 1] > .5 ? 1 : .86 + .14 * Math.min(1, P[i + 1] / 1.2); C[i] *= Math.min(1, (a + n * .56) * ao); C[i + 1] *= Math.min(1, (a + n * .53) * ao); C[i + 2] *= Math.min(1, (a * 1.06 + n * .47) * ao);
     } else if (b.mat !== 'glow') for (let i = 0; i < P.length; i += 3) {
       const nx = N[i], ny = N[i + 1], nz = N[i + 2], x = P[i] + nx * .06, y = P[i + 1] + ny * .06, z = P[i + 2] + nz * .06;
@@ -683,6 +690,7 @@ function finish() {
 /* ---------- zemin, çarpışma, görüş ---------- */
 const stairI = x => x < -18 ? 0 : x > 18 ? 1 : -1;
 function groundY(x, z, y) {
+  if (morn) return z > 33 && z < 40 || x > 49 && x < 55 && z < 33 ? -.12 : 0;
   if (z > Z1) return 0;
   const s = stairI(x); let c;
   if (s >= 0 && z < -3.5) {
@@ -697,7 +705,7 @@ function layerOf(x, z, y) {
   return Math.max(0, Math.min(2, Math.round(y / H)));
 }
 function collide(p, r, hgt = 1.6) { // p yerinde düzeltilir
-  for (let k = 0; k < 2; k++) for (const c of colliders) {
+  for (let k = 0; k < 2; k++) for (const c of act) {
     if (p.x < c.x0 - r || p.x > c.x1 + r || p.z < c.z0 - r || p.z > c.z1 + r || c.y1 < p.y + .35 || c.y0 > p.y + hgt) continue;
     const qx = Math.max(c.x0, Math.min(p.x, c.x1)), qz = Math.max(c.z0, Math.min(p.z, c.z1)); let dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
     if (d >= r) continue;
@@ -707,7 +715,7 @@ function collide(p, r, hgt = 1.6) { // p yerinde düzeltilir
 }
 // Zıplama için: ayak altındaki en yüksek mobilya üstü ve başın üstündeki boşluk (kat zeminine göre)
 function hop(x, z, y, h, r) {
-  let top = 0, max = 2.1; for (const c of colliders) {
+  let top = 0, max = 2.1; for (const c of act) {
     if (x < c.x0 - r || x > c.x1 + r || z < c.z0 - r || z > c.z1 + r) continue; const a = c.y1 - y, b = c.y0 - y;
     if (a > .35 && a <= h && a > top && b < h) top = a; if (b > 1.7 && b - 1.75 < max) max = b - 1.75;
   }
@@ -779,5 +787,7 @@ function clear(i, j) {
   for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; for (const o of [-.12, .12]) for (const q of [-.12, .12]) if (!nav[cid(f, Math.floor((x + o - X0) / CS), Math.floor((z + q - Z0) / CS))]) return false; }
   return true;
 }
-Object.assign(SK, { H, BAND, root, floorsG, outG, colliders, props, seats, hides, build() { build(); finish(); }, groundY, hop, layerOf, collide, losT, path, cellAt, canvasTex, nav });
+Object.assign(SK, { H, BAND, root, floorsG, outG, mornG, colliders, props, seats, hides,
+  // sabah açıkken mahallenin çarpışmaları geçerlidir, okul kapısı açıktır
+  morning(b, extra) { morn = b; mornG.visible = b; gateG.visible = !b; act = b ? mcol.concat(extra || [], colliders.filter(c => c.z1 > 29 && c !== gateC)) : colliders; if (!b) { SK.sky.position.set(0, 0, 0); SK.sky.updateMatrix(); } }, build() { build(); finish(); }, groundY, hop, layerOf, collide, losT, path, cellAt, canvasTex, nav });
 }
