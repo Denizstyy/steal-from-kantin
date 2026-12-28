@@ -10,6 +10,11 @@
 - Eklendi: okuldan sonra evde akşam.
 - Gerçek PeerJS sunucusunda iki tarayıcı oda kurup buluştu (1,3 sn).
 
+## Tur 3: V8.2
+- Bakıldı: dört botla 85 sn'lik çok oyunculu oyun (39 karşılaştırmanın hepsinde raf, para, uyarı, süre aynı), işlemci profili.
+- Bulunan: görüş hattı hesabı karenin çoğunu yiyordu (tick 1,1 ms -> 0,1 ms; 60 bin ışında sonuç eskisiyle birebir), koridorda gereksiz kat çizimi, geç katılanın sırası dolu görünüyordu.
+- Eklendi: kod kopyalama, kişi başı kazanç.
+
 ## Sonraki turlar için fikirler
 - Odaya mağaza ekranı; brifing metnini kısaltmak; öğreticide yeni özellikler; küçük ekranda mesaj çakışmaları
 - Okul saatlerini gerçek saate yakınlaştırmak (08.30 başlangıç); düşük telefonda çizim yükü

@@ -1,4 +1,4 @@
-# Test raporu: V8.1, 28 Aralık 2026
+# Test raporu: V8.2, 28 Aralık 2026
 
 ## Sonuç
 Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
@@ -8,6 +8,7 @@ Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telef
 |---|---|
 | `okul.js` | Ders programı, soruların sağlamlığı, 14 yere yürünebilmesi, odalardaki her eşyaya erişim, oturma, soru ve cevap, öğretmen dönükken ve bakarken çalma, yoklama, karne, bütün jumpscare'ler ve kapatma ayarı |
 | `takim.js` | İki ayrı tarayıcı arasında gerçek WebRTC: oda, yanlış kod, ortak raf/hedef/uyarı, eşya çakışması ve verme, ders, kovalama, gün sonu, bozuk mesaj, kopma. Tanıştırma sunucusu yereldir (`npm i peer`) |
+| `takim4.js` | Dört tarayıcıda rastgele oynayan botlar, oyun sürerken katılma ve ayrılma, raf/para/uyarı/sürenin herkeste aynı kalması |
 | `aksam.js` | Eve gidiş, yemek, ödev, harçlık, yatıp ertesi güne geçiş, menüye dönüş |
 | `kacis.js` | Velinin çağrılması ve üç cevabın sonucu, kaçış, dönüş, arkadaşlar, dükkânlar, sokakta yakalanma, sınırlar, İngilizce |
 | `sabah.js` | Evden çıkış, çantasız çıkamama, kahvaltı, servis, araba, yürüme, geç kalma, trafiğin çarpmaması, sınırlar, atlama, İngilizce |

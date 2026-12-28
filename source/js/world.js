@@ -723,14 +723,15 @@ function hop(x, z, y, h, r) {
   }
   return { top, max: Math.max(top, max) };
 }
-function losT(ax, ay, az, bx, by, bz) { // ilk engele kadar 0..1
-  const dx = bx - ax, dy = by - ay, dz = bz - az; let T = 1;
-  for (const c of act) {
-    let a = 0, b = T;
-    for (const [o, d, l, h] of [[ax, dx, c.x0, c.x1], [ay, dy, c.y0, c.y1], [az, dz, c.z0, c.z1]]) {
-      if (Math.abs(d) < 1e-7) { if (o < l || o > h) { a = 2; break; } } else { let p = (l - o) / d, q = (h - o) / d; if (p > q) { const t = p; p = q; q = t; } if (p > a) a = p; if (q < b) b = q; if (a > b) break; }
-    }
-    if (a <= b && a < T) T = a;
+function losT(ax, ay, az, bx, by, bz) { // ilk engele kadar 0..1. Karede yüzlerce kez çağrılır: nesne üretmez
+  const dx = bx - ax, dy = by - ay, dz = bz - az, ix = 1 / dx, iy = 1 / dy, iz = 1 / dz, fx = Math.abs(dx) < 1e-7, fy = Math.abs(dy) < 1e-7, fz = Math.abs(dz) < 1e-7;
+  const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by), z0 = Math.min(az, bz), z1 = Math.max(az, bz); let T = 1;
+  for (let i = 0, n = act.length; i < n; i++) {
+    const c = act[i]; if (c.x1 < x0 || c.x0 > x1 || c.z1 < z0 || c.z0 > z1 || c.y1 < y0 || c.y0 > y1) continue; let a = 0, b = T, p, q;
+    if (!fx) { p = (c.x0 - ax) * ix; q = (c.x1 - ax) * ix; if (p > q) { const t = p; p = q; q = t; } if (p > a) a = p; if (q < b) b = q; if (a > b) continue; }
+    if (!fy) { p = (c.y0 - ay) * iy; q = (c.y1 - ay) * iy; if (p > q) { const t = p; p = q; q = t; } if (p > a) a = p; if (q < b) b = q; if (a > b) continue; }
+    if (!fz) { p = (c.z0 - az) * iz; q = (c.z1 - az) * iz; if (p > q) { const t = p; p = q; q = t; } if (p > a) a = p; if (q < b) b = q; if (a > b) continue; }
+    if (a < T) T = a;
   }
   return T;
 }

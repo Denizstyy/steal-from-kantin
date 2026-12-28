@@ -1,3 +1,9 @@
+# V8.2: daha hafif, daha sağlam oda
+
+- Görüş hesabı yaklaşık on kat hafifledi, merdivene bakmıyorken komşu kat çizilmiyor. Zayıf telefonlarda daha akıcı olması beklenir.
+- Odada kodu kopyalama düğmesi, gün sonunda kimin dolaba kaç lira koyduğu.
+- Oyun sürerken katılan arkadaşın derste ayrı sırası oluyor.
+
 # V8.1: akşam evde
 
 - Günü başarıyla bitirince "Eve git" çıkar: akşam yemeği, üç soruluk ödev, babanla konuşma ve yatak. Doğru ödev cevabı 5₺, uyarısız gün 10₺ harçlık getirir. Yemek yiyip yatan ertesi gün daha uzun koşar. İstemeyen "Sıradaki" ile atlar.
