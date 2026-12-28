@@ -1,0 +1,2 @@
+<resources><string name="app_name">Steal from Kantin</string><color name="bg">#D8322A</color><style name="T" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@android:color/black</item></style>    <string name="webview_broken">Oyun ekranı açılamadı. Google Play\'den Android System WebView ve Chrome\'u güncelleyip oyunu yeniden aç. Kaydın silinmedi.</string>
+</resources>

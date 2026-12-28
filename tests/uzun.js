@@ -1,0 +1,22 @@
+// Uzun oturum, sızıntı, bağlam kaybı, kalite, ayarlar, İngilizce; süre ölçümü
+const { open, ok, exit, day, tick, at, snap } = require('./lib');
+(async () => {
+  const { p, errs, boot, close } = await open(), ev = (f, a) => p.evaluate(f, a); console.log('açılış ms', boot);
+  await day(p, 4); const m = () => ev(() => { const g = SK.game; g.render(); const i = g.R.info; return { geo: i.memory.geometries, tex: i.memory.textures, scene: g.scene.children.length, sys: SK.sys.counts, dom: document.querySelectorAll('*').length }; }), a = await (async () => { for (let i = 0; i < 6; i++) { await day(p, i); await tick(p, 5); } return m(); })();
+  const tur = async () => { for (let i = 0; i < 24; i++) { await day(p, i % 6); await tick(p, 20); await ev(() => { SK.game.render(); SK.game.pause(); }); if (i % 6 === 5) await ev(() => SK.game.title()); } await day(p, 5); await tick(p, 5); await p.waitForTimeout(1300); return m(); };
+  await tur(); const b0 = await tur(), b = await tur(); // ilk tur ısınma: modeller GPU'ya ilk görüldüklerinde yüklenir
+  ok('72 gün başlatma: GPU belleği büyümüyor', b.geo <= b0.geo + 6 && b.tex <= b0.tex, JSON.stringify([a, b0, b])); ok('dinleyici ve zamanlayıcı birikmiyor', JSON.stringify(a.sys) === JSON.stringify(b.sys) || b.sys.timers <= a.sys.timers, JSON.stringify(b.sys));
+  ok('30 dakikalık benzetim hatasız', await ev(() => { const g = SK.game; let n = 0; for (let i = 0; i < 54000; i++) { if (g.st !== 'play') { if (g.st === 'fade') { n++; if (n > 5) return true; } g.st = 'play'; g.save.day = i % 6; g.startDay(); } g.tick(1 / 30); if (!Number.isFinite(g.P.x)) return false; } return true; }));
+  // kalite
+  for (const q of ['low', 'med', 'high']) { const r = await ev(q => { SK.set.quality = q; SK.game.G.quality(); SK.game.save.day = 2; SK.game.startDay(); for (let i = 0; i < 5; i++) SK.game.tick(1 / 30); const t = performance.now(); for (let i = 0; i < 600; i++) SK.game.tick(1 / 30); const ms = (performance.now() - t) / 600; if (SK.game.st !== 'play') SK.game.startDay(); Object.assign(SK.game.P, { x: 0, y: 0, z: 12, yaw: 0 }); SK.game.tick(.01); SK.game.render(); const i = SK.game.R.info.render; return { q: SK.game.level, pr: SK.game.pr, tickMs: +ms.toFixed(3), calls: i.calls, tri: i.triangles }; }, q); ok('kalite ' + q, r.q === q, JSON.stringify(r)); await snap(p, 'kalite-' + q); }
+  await ev(() => { SK.set.quality = 'auto'; SK.game.G.quality(); });
+  // WebGL bağlam kaybı ve geri gelişi
+  await day(p, 1); await ev(() => SK.game.manual(false)); await ev(() => { window.X = SK.game.R.getContext().getExtension('WEBGL_lose_context'); X.loseContext(); }); await p.waitForTimeout(300); ok('bağlam kaybında duraklıyor', await ev(() => SK.game.st === 'pause')); await ev(() => X.restoreContext()); await p.waitForTimeout(500); await p.click('#go'); await p.waitForTimeout(600); ok('bağlam geri gelince sürüyor', await ev(() => SK.game.st === 'play' && !SK.game.R.getContext().isContextLost())); await ev(() => SK.game.manual(true)); await snap(p, 'baglam');
+  // ayarlar ve İngilizce
+  await ev(() => SK.game.title()); await p.click('#cfg'); await p.waitForTimeout(250); await p.click('text=English'); ok('dil hemen değişiyor', await p.isVisible('text=Settings')); await p.waitForTimeout(250); await snap(p, 'ayar-en'); await p.click('#go'); ok('ana menü İngilizce', await p.isVisible('text=Start game') || await p.isVisible('text=/Continue/'));
+  await p.reload(); await p.waitForFunction(() => window.SK && SK.game); await ev(() => SK.game.manual(true)); ok('dil kalıcı', await ev(() => SK.i18n.lang === 'en'));
+  const eksik = await ev(() => { const D = SK.data, walk = o => { if (typeof o === 'string') { if (/[a-zçğıöşü]{2}/i.test(o) && (/[ çğıöşüİ]/i.test(o))) SK.T(o); } else if (o && typeof o === 'object') for (const k in o) if (!['looks', 'view'].includes(k)) walk(o[k]); }; walk(D); for (let d = 0; d < 7; d++) { SK.game.save.seen = 0; SK.game.save.day = d; SK.game.enter(); SK.story.end(); SK.game.startDay(); SK.game.tick(.03); SK.game.pause(); SK.game.endDay(d % 2, 'x'); SK.story.end(); } return [...SK.i18n.missing]; });
+  ok('İngilizcede eksik metin yok', !eksik.filter(x => x !== 'x').length, eksik.join(' | ')); await ev(() => SK.game.title()); await p.click('#go'); const sk = await p.$('#skip'); if (sk) await sk.click(); await p.waitForTimeout(300); await snap(p, 'kart-en');
+  ok('sayfa hatası yok', !errs.length, errs.join('\n')); await close();
+  { const o = await open({ reduced: true }); ok('azaltılmış hareketle açılıyor', !o.errs.length); await o.close(); } exit();
+})();

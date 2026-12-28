@@ -1,0 +1,40 @@
+# V5.0: okul hayatı (V4'ten sonra)
+
+**Yeni**
+- Ders programı: 45 sn teneffüs, 60 sn ders, 95 sn teneffüs, 60 sn ders, 130 sn teneffüs. Zil çalar, öğrenciler sınıfa girip oturur.
+- 10-B'de kendi sıran var. Altı ders, 24 soru: öğretmen soru sorar, doğru cevap 10₺ kazandırır ve öğretmeni daha uzun süre tahtaya döndürür.
+- Derste hırsızlık: öğretmen tahtaya yazarken sıralardan ve kürsüden eşya alınır. Bakarken alırsan veya ayakta dolaşırsan yakalanırsın, çanta boşalır, sırana dönersin.
+- Derse girmezsen yok yazılırsın, görevliler o gün daha dikkatli olur. Ders sırasında koridorda dolaşmak şüphe çeker. Karne gün sonunda görünür.
+- 11 yeni oda: müdür odası, öğretmenler odası, depo, rehberlik, revir, kütüphane, spor salonu, resim atölyesi, WC, fen laboratuvarı, müzik sınıfı.
+- 15 yeni eşya: telefon, sınav kâğıtları, kupa, hesap makinesi ve diğerleri.
+- Jumpscare'ler: depo, sarı dolaplar, WC, laboratuvar, boş koridor ve yakalanma anı. Her biri günde en çok bir kez (yakalanma hariç). Ayarlardan kapanır; yanıp sönen ışık ve kan yoktur.
+- Ek mesaide iki yeni yan görev.
+
+**Değişen**
+- Gün 300 saniyeden 390 saniyeye uzadı. Hedefler aynı.
+- Görevliler artık kızgın bakıyor.
+- Fare kilidi geç gelirse menüde takılı kalmıyor.
+
+# V4.0 (V3'ten sonra)
+
+**Yeni**
+- Beş günlük hikâye: Ece, Rıza Usta ve Altın Tost'un sırrı. Kısa diyaloglar, istediğin an "Geç".
+- Her gün isteğe bağlı bir yan görev ve ödülü; gün sonunda üç yıldız.
+- Cuma günü kermes, ek mesaide günün etkinlikleri (bir eşya 1,5 kat değerli).
+- İlk gün adım adım öğretici; süre ilk eşyayı çalana kadar işlemez.
+- Ayarlar: Türkçe/İngilizce, grafik kalitesi, müzik ve efekt sesi, dokunmatik ve fare hızı, düğme boyutu, sağ/sol el.
+- Seni fark eden görevlinin yönünü gösteren ok (sesi duymayanlar için de).
+- Eşyalarda "Değerli" ve "Özel" etiketi.
+
+**Değişen**
+- İlk gün görevliler daha geç şüphelenir, ilk yakalanma uyarı sayılmaz.
+- Raflar her gün rastgele ama hedefe hep yetecek kadar dolu.
+- Görevliler güne farklı noktadan başlar; öğrenciler sınıflara da gider.
+- Beden dersi artık dinlenmeyi de hızlandırır.
+- Ek mesai hedefi 900₺ ile sınırlı.
+
+**Teknik**
+- Android Studio / Gradle projesi, daha kapalı WebView, izin yok.
+- Kalite otomatik düşer; menülerde 30 kare (pil).
+- Kayıt doğrulanır; V3 kaydı olduğu gibi açılır.
+- WebGL, eksik dosya, dolu veya kapalı depolama için anlaşılır mesajlar.

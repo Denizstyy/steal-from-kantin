@@ -1,0 +1,39 @@
+# Steal from Kantin
+
+Üç katlı bir okulda geçen 3D gizlilik oyunu. Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla, yakalanmadan lobideki dolabına sakla. Türkçe ve İngilizce.
+
+> Jumpscare içerir. Oyundaki Ayarlar'dan kapatılabilir.
+
+## Linux
+Kurmak veya güncellemek için terminale yapıştır:
+```bash
+curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/kur.sh | bash
+```
+Sonra uygulama menüsünden **Steal from Kantin** aç ya da `steal-from-kantin` yaz.
+
+- `sudo` gerekmez, yalnızca ev klasörüne yazar. x86_64 ve arm64 desteklenir.
+- İlk kurulumda pencere motoru Electron resmî adresinden iner (yaklaşık 120 MB) ve SHA-256 ile doğrulanır.
+- F11 tam ekran yapar.
+
+Kaldırmak için (kaydın silinmez):
+```bash
+curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/kur.sh | bash -s -- --kaldir
+```
+
+## Android
+[Steal-from-Kantin-v5.apk](release/Steal-from-Kantin-v5.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+
+## Windows ve diğerleri
+Depoyu zip olarak indir, `source/index.html` dosyasını Chrome, Edge veya Firefox'ta aç.
+
+## Kontroller
+WASD yürü · Fare bak · Shift koş · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur
+
+## Klasörler
+| Klasör | İçinde ne var |
+|---|---|
+| `source/` | Oyunun kendisi |
+| `linux/`, `kur.sh` | Linux penceresi ve kurulum betiği |
+| `android/` | Gradle projesi: `./gradlew assembleRelease` (imza anahtarı olmadan imzasız derlenir) |
+| `tests/` | Otomatik testler (Playwright) |
+| `docs/` | Mimari, sürüm notları, test raporu, lisanslar |

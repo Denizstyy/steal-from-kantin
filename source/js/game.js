@@ -1,0 +1,440 @@
+// Oyun: kontrol, hırsızlık, görevliler, günler, arayüz.
+{
+const $ = i => document.getElementById(i), A = SK.audio, S = A.sfx, V3 = THREE.Vector3;
+const C = SK.cfg, D = SK.data, T = SK.T, Q = SK.quests, O = SK.school, X = SK.scare, { later, on: ev } = SK.sys, DAYLEN = C.day.len;
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+const angd = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+
+/* ---------- kayıt ---------- */
+let save = SK.store.load();
+const store = () => { if (!SK.store.write(save)) msg(T('Kayıt yazılamadı. İlerlemen bu oturumda kalır.'), 4); };
+const CAP = C.bag, quota = d => d < 5 ? C.day.quota[d] : Math.min(C.day.extraMax, C.day.extraBase + (d - 4) * C.day.extraStep);
+const dayName = d => d < 5 ? T(D.days[d]) : T('Ek mesai {0}', d - 4), val = id => Q.value(id, save.day);
+
+/* ---------- sahne ---------- */
+let R; try { R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: SK.set.quality !== 'low', powerPreference: 'high-performance' }); } catch (e) { SK.booted = false; SK.sys.note('webgl', e.message); SK.sys.fatal(T('3B grafik açılamadı'), T('Bu cihaz veya tarayıcı WebGL 2 desteklemiyor. Android System WebView ve Chrome\'u güncelleyip yeniden dene.')); throw e; }
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .05, 170); scene.background = new THREE.Color('#bfe0ee');
+cam.rotation.order = 'YXZ'; scene.add(cam, new THREE.HemisphereLight('#fff6e6', '#a99a86', 2.3)); { const d = new THREE.DirectionalLight('#fff', 1.3); d.position.set(.4, 1, .6); scene.add(d); }
+const coarse = matchMedia('(pointer:coarse)').matches; let pr = 1, level = 'high', fxOn = true, maxStud = 18;
+const fogF = new THREE.Fog('#dfe8ea', 34, 150);
+// Kalite: elle seçilen profil ya da otomatik (telefonda orta, bilgisayarda yüksek başlar; kasarsa düşer).
+function quality(auto) {
+  level = auto || (SK.set.quality === 'auto' ? (coarse ? 'med' : 'high') : SK.set.quality); const q = C.quality[level];
+  pr = Math.min(devicePixelRatio || 1, q.pr); fxOn = q.fx; maxStud = q.stud; scene.fog = q.fog ? fogF : null; if (SK.fxObj) for (const o of SK.fxObj) o.visible = fxOn; studs.forEach((s, i) => s.off = i >= maxStud); nf = slow = 0; size();
+}
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(pr); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 84 : 70; cam.updateProjectionMatrix(); }
+ev(window, 'resize', size);
+
+/* ---------- durum ---------- */
+const P = { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, cr: 0, stam: 1, tired: false, hidden: null, step: 0, bob: 0, reach: 0 };
+let st = 'load', bag = [], earned = 0, time = 0, strikes = 0, held = 0, target = null, guards = [], studs = [], spots = [], restock = 0, chaseN = 0, bankedAll = 0, belled = false, t0 = 0, warned = false, questPay = 0, view = D.view.bahce, nf = 0, slow = 0;
+let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0;
+const key = {}, inp = { mx: 0, mz: 0, act: false, run: false, cro: false };
+const icons = {};
+const L = 8; // lise zemini
+
+/* ---------- eşyalar ---------- */
+const itemsG = new THREE.Group(), itemsF = [0, 1, 2].map(() => { const g = new THREE.Group(); itemsG.add(g); return g; }); // kat kat
+function spot(x, y, z, pool, ry = 0) { spots.push({ x, y: L + y, z, pool, ry, f: 2, zone: '', item: null, m: null }); }
+function makeSpots() {
+  [-4.9, -4.1, -3.3, -2.5, -1.6].forEach((x, i) => spot(x, 1.06, 7.36, [['simit', 'pogaca'], ['pogaca', 'tost'], ['tost'], ['tost', 'hamburger'], ['simit', 'hamburger']][i]));
+  [-.3, .5, 1.3, 2.1, 2.9].forEach((x, i) => spot(x, 1.06, 7.42, i % 2 ? ['cikolata'] : ['sakiz', 'cikolata']));
+  for (const x of [-9.4, -8.9, -8.05, -7.5]) for (const y of [1, 1.6]) spot(x, y, 7.17, y > 1.2 ? ['ayran', 'su', 'meyve'] : ['kola', 'ayran', 'meyve']);
+  for (const s of [-1, 1]) for (const z of [4, 4.8, 5.6]) for (const y of [.8, 1.4]) spot(s * 9.66, y, z, y > 1 ? ['cips'] : ['cips', 'cikolata'], -s * Math.PI / 2);
+  [-4.4, -3.4, -2.4, -1.4].forEach((x, i) => { spot(x, .96, 10.12, i % 2 ? ['doner'] : ['hamburger'], Math.PI); spot(x, 1.54, 10.18, ['cips', 'cikolata', 'meyve'], Math.PI); });
+  spot(1.9, .96, 10.12, ['biftek']); spot(3.2, .96, 10.12, ['biftek', 'hamburger']);
+  spot(-4.2, .77, 4.75, ['ayran', 'simit']); spot(3.7, .77, 4.8, ['tost', 'kola']);
+  spot(5.7, 1.43, 7.5, ['kasa']); spot(-6.05, 1.1, 10.08, ['altin'], Math.PI);
+  for (const p of SK.props) spots.push({ ...p, item: null, m: null }); // diğer odalar ve sıralar
+}
+function put(s, id) { if (s.m) itemsF[s.f].remove(s.m); s.item = id; s.m = null; if (id) { s.m = SK.itemMesh(id); s.m.position.set(s.x, s.y, s.z); s.m.rotation.y = s.ry; s.m.scale.setScalar(id === 'altin' ? 1.4 : 1.25); itemsF[s.f].add(s.m); } }
+const total = () => spots.reduce((a, s) => a + (s.item && !s.zone ? val(s.item) : 0), 0); // yalnızca kantin
+const classStock = all => { for (const s of spots) if (s.zone && (all || s.zone === 'sinif' && !s.item)) put(s, Math.random() < .85 ? pick(s.pool) : null); };
+function stockAll() { // rastgele ama adil: gün hedefi her zaman yetecek kadar ürünle başlar
+  classStock(true);
+  for (let k = 0; k < 12; k++) { for (const s of spots) { if (s.zone) continue; const id = s.pool[0]; put(s, id === 'altin' ? (save.day >= 4 ? id : null) : id === 'kasa' ? id : Math.random() < C.shop.stock ? pick(s.pool) : null); } if (total() >= quota(save.day) * C.shop.minStockRatio) break; }
+  const q = Q.now; if (q && q.item) { let n = spots.filter(s => s.item === q.item).length; for (const s of spots) if (n < q.n && s.item !== q.item && s.pool.includes(q.item)) { put(s, q.item); n++; } }
+}
+
+/* ---------- görevliler ---------- */
+const STAT = [
+  { x: .3, z: 8.6, r: Math.PI, t: [5, 8], m: 'look' }, { x: 2.6, z: 9.3, r: 0, t: [6, 9], m: 'work' }, { x: -3, z: 9.3, r: 0, t: [5, 8], m: 'work' },
+  { x: -4, z: 8.6, r: Math.PI, t: [4, 7], m: 'look' }, { x: 5, z: 9.3, r: 0, t: [5, 7], m: 'work' }, { x: 1.7, z: 6.2, r: Math.PI, t: [4, 6], m: 'work' }];
+const SAY = D.say, LOOK = D.looks;
+function guard(kind, look, pts, o) {
+  const m = SK.char(LOOK[look]); scene.add(m);
+  const g = { kind, m, pts, i: 0, x: pts[0].x, y: pts[0].y ?? L, z: pts[0].z, r: 0, sus: 0, st: 'patrol', wait: 0, seen: 9, range: 11, half: .85, walk: 1.7, chase: 4.5, ...o, sayT: 0 };
+  const G = new THREE.BufferGeometry(), n = 22; G.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 2) * 3), 3)); const id = [], ca = [1, 1, 1, 1]; for (let i = 0; i <= n; i++) ca.push(1, 1, 1, .12); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ca), 4)); for (let i = 0; i < n; i++) id.push(0, i + 2, i + 1); G.setIndex(id);
+  g.cone = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ color: '#ffd34a', vertexColors: true, transparent: true, opacity: .2, depthWrite: false, side: 2 })); g.cone.frustumCulled = false; scene.add(g.cone); g.n = n;
+  g.tag = 0; guards.push(g); return g;
+}
+function makeGuards() {
+  for (const g of guards) { scene.remove(g.m, g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.m.traverse(o => { if (o.geometry && o.geometry !== SK._sg) o.geometry.dispose(); }); } guards = [];
+  const d = save.day, sp = 1 + Math.min(.16, Math.max(0, d - 1) * .035), pt = (x, z, f = 2) => ({ x, z, y: f * 4 });
+  guard('k', 'k', STAT.map(s => ({ ...s, y: L })), { chase: 4.4 * sp, range: 10 });
+  guard('t', 't', d < 1 ? [pt(20, 0), pt(7.4, .6), pt(-7.4, .6), pt(-20, 0), pt(0, -.6)] : [pt(20, 0), pt(7.4, 0), pt(6, 3.5), pt(-6, 3.5), pt(-7.4, 0), pt(-20, 0), pt(-16.3, -1), pt(0, -.6)], { chase: 4.7 * sp });
+  if (d >= 1) guard('t', 't2', [pt(-20, 0, 1), pt(0, .5, 1), pt(20, 0, 1), pt(13.7, 5, 1), pt(7.7, -1, 1), pt(-4.3, -4, 1)], { chase: 4.7 * sp });
+  if (d >= 1) for (const g of guards.slice(1)) { if (Math.random() < .5) g.pts.reverse(); g.i = Math.random() * g.pts.length | 0; } // rota her gün farklı başlar
+  if (d >= 2) guard('m', 'm', [pt(0, 1, 0), pt(-20, 0, 0), pt(-20, 0, 1), pt(20, 0, 1), pt(20, 0, 2), pt(0, 0, 2), pt(-20, 0, 2), pt(-20, 0, 1), pt(20, 0, 1), pt(20, 0, 0)], { chase: Math.min(5.1, 4.8 * sp), range: 12 });
+  const t = guard('d', 'd', per.k === 'd' ? [BOARD] : [pt(-9, -5.4, 0), pt(-7, -9, 0), pt(-9.5, .8, 0), pt(-11, -4.5, 0)], { chase: 4.3 * sp, range: per.k === 'd' ? 12 : 7 }); if (per.k === 'd') { t.at = true; t.ph = 'yaz'; t.pt = 6; t.r = -Math.PI / 2; }
+}
+const BOARD = { x: -5.15, y: L, z: -5.5 }, SEAT = { x: .48, y: L, z: -6.95 }, inClass = () => P.y > 7 && Math.abs(P.x) < 6 && P.z < -2.6;
+// 10-B öğretmeni: ders boyunca sırayla tahtaya yazar (arkası dönük), sınıfa bakar, soru sorar.
+function updTeacher(g, dt) {
+  const v = sees(g); g.sayT -= dt; g.sp = 0; let mode = '';
+  if (!g.at) { if (go(g, BOARD, 2.7, dt)) { g.at = true; g.ph = 'yaz'; g.pt = 5; } }
+  else {
+    g.pt -= dt; if (g.ph === 'yaz') { g.want = -Math.PI / 2; mode = 'work'; if ((g.ch = (g.ch || 0) - dt) < 0) { g.ch = rnd(.9, 1.6); if (g.pt > 1.2 && inClass()) S.chalk(); } if (g.pt <= 0) { g.ph = 'bak'; g.pt = rnd(3, 4.6); } }
+    else if (g.ph === 'bak') { g.want = Math.PI / 2 + Math.sin(g.pt * 1.6) * .4; mode = 'look'; if (g.pt <= 0) { if (P.seat && les.asked < les.qs.length && per.left > C.lesson.answer + 2) { ask(); g.ph = 'soru'; } else { g.ph = 'yaz'; g.pt = rnd(6, 9); } } }
+    else { g.want = Math.atan2(P.x - g.x, P.z - g.z); if (!les.cur && !(qLock > 0)) { g.ph = 'yaz'; g.pt = les.last ? rnd(10, 13) : rnd(5, 7); } }
+  }
+  let gu = 0; if (v) { if (held > 0 && target && target.k === 'item') gu = C.lesson.watch; else if (inClass() && !P.seat && (les.came || per.from > C.lesson.grace)) gu = C.lesson.away; else if (!inClass() && bag.length) gu = .5; gu *= P.cr > .5 && !P.seat ? .65 : 1; }
+  if (gu) { g.sus += gu * v * dt * C.guard.susGain * dayK(); if (g.sus > .35 && g.sayT <= 0) { say(g, T(P.seat || !inClass() ? SAY.d.hm[0] : SAY.d.hm[1])); S.hm(); } } else g.sus = Math.max(0, g.sus - dt * C.guard.susDecay);
+  if (g.sus >= 1) return caught(g);
+  if (g.want !== undefined) g.r += angd(g.want, g.r) * Math.min(1, dt * 5); g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, mode);
+}
+const dayK = () => (save.day ? C.guard.dayBase + Math.min(C.guard.dayMax, save.day * C.guard.dayStep) : C.guard.firstDay) * (1 + absent * C.lesson.absent);
+function go(a, d, sp, dt) { // hedefe yürü; varınca true
+  const dx0 = d.x - a.x, dz0 = d.z - a.z; if (Math.abs(d.y - a.y) < .7 && Math.hypot(dx0, dz0) < .3) { a.path = null; a.sp = 0; return true; }
+  a.rt = (a.rt || 0) - dt;
+  if (!a.path || !a.pd || (a.rt <= 0 && Math.hypot(a.pd.x - d.x, a.pd.z - d.z, a.pd.y - d.y) > .4)) { a.path = SK.path(a.x, a.y, a.z, d.x, d.y, d.z); a.pi = 1; a.pd = { x: d.x, y: d.y, z: d.z }; a.rt = .3 + Math.random() * .1; if (!a.path) { a.sp = 0; return true; } }
+  let left = sp * dt;
+  while (left > 0) {
+    const q = a.path[a.pi]; if (!q) { a.path = null; a.sp = 0; return true; }
+    const dx = q.x - a.x, dz = q.z - a.z, l = Math.hypot(dx, dz); if (l < left + .02) { a.x = q.x; a.z = q.z; left -= l + .001; a.pi++; }
+    else { a.x += dx / l * left; a.z += dz / l * left; a.want = Math.atan2(dx, dz); left = 0; }
+    a.y = SK.groundY(a.x, a.z, a.y);
+  }
+  a.sp = sp; return false;
+}
+const eyeH = () => P.seat ? 1.1 : P.cr > .5 ? .7 : 1.45;
+function sees(g) {
+  if (P.hidden) return 0; const dx = P.x - g.x, dy = P.y - g.y, dz = P.z - g.z, d = Math.hypot(dx, dz); if (Math.abs(dy) > 2.3 || d > g.range) return 0;
+  const a = Math.abs(angd(Math.atan2(dx, dz), g.r)); if (a > g.half && !(d < 1.4 && g.st === 'chase')) return 0;
+  return SK.losT(g.x, g.y + 1.6, g.z, P.x, P.y + eyeH(), P.z) >= .999 ? 1 - d / g.range * .7 : 0;
+}
+const behind = () => P.y > 7 && P.z > 7.6 && Math.abs(P.x) < 10;
+function guilt(g) {
+  let s = bag.length && !(g.kind === 'd' && P.y > 7) ? .5 + .05 * bag.length : 0; /* zilden sonra çantayla sınıftan çıkmak olağan */ if (held > 0 && target && target.k === 'item') s += 1.3; if (behind()) s += .8;
+  if (P.y < 1 && P.z < -2.6 && P.x < 6 && P.x > -18) s += P.x < -6 ? .7 : .4; // idare odaları ve depo yasak
+  if (g.kind !== 'k' && per.k === 'd' && per.from > C.lesson.grace && !inClass()) s += C.lesson.truant; // ders kaçağı
+  if (P.seat) s = held > 0 ? s : 0;
+  if (g.kind !== 'k' && P.running) s += .28; return s * (P.cr > .5 ? .65 : 1);
+}
+function say(g, t) { g.text = t; g.sayT = 2.4; }
+const teaching = g => g.kind === 'd' && per.k === 'd' && g.st === 'patrol';
+function noise(x, y, z, r) { for (const g of guards) if (g.st !== 'chase' && Math.abs(g.y - y) < 2 && Math.hypot(g.x - x, g.z - z) < r) { if (teaching(g)) { if (g.at && g.ph === 'yaz' && inClass()) { g.ph = 'bak'; g.pt = 3; } continue; } g.st = 'check'; g.last = { x, y, z }; g.wait = 2.2; g.path = null; if (g.sayT <= 0) { say(g, T(pick(SAY[g.kind].hm))); S.hm(); } } }
+function setChase(g) { if (g.st === 'chase') return; g.st = 'chase'; g.sus = 1; g.seen = 0; g.path = null; say(g, T(pick(SAY[g.kind].spot))); S.spot(); for (const o of guards) if (o !== g && o.st !== 'chase' && !teaching(o) && Math.abs(o.y - g.y) < 2 && Math.hypot(o.x - g.x, o.z - g.z) < 9) { o.st = 'check'; o.last = { x: P.x, y: P.y, z: P.z }; o.wait = 2; } }
+function updGuard(g, dt) {
+  if (teaching(g)) return updTeacher(g, dt);
+  const v = sees(g), gu = v ? guilt(g) : 0; g.sayT -= dt; g.sp = 0; let mode = '';
+  if (g.st !== 'chase') {
+    if (gu > 0) { g.sus += gu * v * dt * C.guard.susGain * dayK(); g.last = { x: P.x, y: P.y, z: P.z }; if (g.sus > .4 && g.st === 'patrol') { g.st = 'check'; g.wait = 1.6; g.path = null; say(g, T(pick(SAY[g.kind].hm))); S.hm(); } } else g.sus = Math.max(0, g.sus - dt * C.guard.susDecay);
+    if (g.sus >= 1) setChase(g);
+  }
+  if (g.st === 'chase') {
+    if (v) { g.seen = 0; g.last = { x: P.x, y: P.y, z: P.z }; } else { g.seen += dt; if (g.seen < 1.2 && !P.hidden) g.last = { x: P.x, y: P.y, z: P.z }; }
+    if (g.kind === 'k' && P.y < 6 && !P.hidden) { g.st = 'patrol'; g.sus = 0; g.path = null; say(g, T(SAY.k.lost[1])); }
+    else {
+      const d = Math.hypot(P.x - g.x, P.z - g.z), knows = P.hidden && P.hidden.by === g;
+      if (d < (knows ? 1.3 : .95) && Math.abs(P.y - g.y) < 1.2 && (!P.hidden || knows)) return caught(g);
+      const arr = go(g, knows ? { x: P.x, y: P.y, z: P.z + P.hidden.s * .8 } : g.last, g.chase, dt);
+      if (g.seen > C.guard.lose || (arr && g.seen > 1.2 && !knows)) { g.st = 'check'; g.wait = 3; g.sus = .5; g.path = null; say(g, T(pick(SAY[g.kind].lost))); }
+      mode = 'chase';
+    }
+  } else if (g.st === 'check') {
+    const near = Math.hypot(g.last.x - g.x, g.last.z - g.z) < 2.2 && Math.abs(g.last.y - g.y) < 1.5;
+    if (gu > 0 || near || go(g, g.last, g.walk * 1.35, dt)) { g.want = Math.atan2(g.last.x - g.x, g.last.z - g.z); if (gu <= 0) g.wait -= dt; mode = 'look'; if (!gu && near) g.want += Math.sin(g.wait * 2.4) * .8; }
+    if (g.wait <= 0) { g.st = 'patrol'; g.path = null; }
+  } else {
+    const p = g.pts[g.i];
+    if (g.wait > 0) { g.wait -= dt; mode = p.m || 'look'; if (p.r !== undefined) g.want = p.r; if (g.wait <= 0) { g.i = g.kind === 'k' ? (g.i + 1 + (Math.random() * (g.pts.length - 1) | 0)) % g.pts.length : (g.i + 1) % g.pts.length; } }
+    else if (go(g, p, g.kind === 'd' && Math.abs(g.y - p.y) > 1 ? 2.3 : g.walk, dt)) g.wait = p.t ? rnd(...p.t) : rnd(.8, 2.6);
+  }
+  if (g.want !== undefined) g.r += angd(g.want, g.r) * Math.min(1, dt * (g.st === 'chase' ? 12 : 5));
+  g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, mode);
+}
+function cone(g) {
+  const vis = Math.abs(g.y - P.y) < 3 && st !== 'title'; g.cone.visible = vis; if (!vis) return; const a = g.cone.geometry.attributes.position, y = g.y + .035; a.setXYZ(0, g.x, y, g.z);
+  for (let i = 0; i <= g.n; i++) { const r = g.r - g.half + i / g.n * g.half * 2, dx = Math.sin(r) * g.range, dz = Math.cos(r) * g.range, t = SK.losT(g.x, g.y + 1.3, g.z, g.x + dx, g.y + 1.3, g.z + dz); a.setXYZ(i + 1, g.x + dx * t, y, g.z + dz * t); }
+  a.needsUpdate = true; g.cone.material.color.set(g.st === 'chase' ? '#ff3b2a' : g.st === 'check' ? '#ff9a2a' : '#ffe27a'); g.cone.material.opacity = g.st === 'chase' ? .6 : .42;
+}
+
+/* ---------- öğrenciler ---------- */
+function makeStuds() { // f kat, home: teneffüste oturduğu yer, seat: dersteki sırası
+  const hair = ['#2b211b', '#5a3a22', '#8b5a2b', '#1c1a1f', '#b9843f'], skin = ['#e8b48c', '#d89a6e', '#f0c7a4', '#b97a50'], pack = ['#d8322a', '#f6b420', '#2f63a8', '#3f8a45', '#7a3f8f'], K = [.8, .82, .97];
+  const mk = (f, i) => { const girl = i % 2; return SK.char({ shirt: ['#2f7a63', '#e6e0d0', '#7d2230'][f], pants: '#4a5058', skirt: girl && f ? '#4a5058' : 0, hair: pick(hair), skin: pick(skin), style: girl ? 'long' : '', pack: pick(pack), size: K[f], tie: f === 2 ? '#2b3340' : 0 }); };
+  const cls = n => SK.seats.filter(q => q.cls === n && (Math.abs(q.x - SEAT.x) > .1 || Math.abs(q.z - SEAT.z) > .1)).map(q => ({ x: q.x, z: q.z, sx: q.x + .66, sz: q.z, r: -Math.PI / 2, h: .45 })), A10 = cls('10-B'), A6 = cls('6-B');
+  const ece = A10.findIndex(q => Math.abs(q.x - SEAT.x) < .1 && Math.abs(q.z - SEAT.z) < .7), eceSeat = A10.splice(ece, 1)[0];
+  const add = (f, i, o = {}) => { const m = o.m || mk(f, i), s = { m, f, k: o.k || K[f], x: rnd(-17, 17), y: f * 4, z: rnd(-1.4, 1.4), r: 0, wait: rnd(0, 5), v: rnd(1, 1.5), lag: rnd(0, 3), goal: null, sat: null, ...o }; if (s.home) { s.sat = s.home; } scene.add(m); studs.push(s); };
+  const stool = [[-4, -1], [-4, 1], [-.2, 1], [3.6, -1]].map(([x, d]) => ({ x: x + d * .85, z: 4.9, sx: x + d * 1.35, sz: 4.9, r: -d * Math.PI / 2, h: .48 })), pull = (l, i) => l.splice(i * 5 % l.length, 1)[0];
+  add(2, 1, { m: SK.char(LOOK.ece), k: 1, seat: eceSeat }); for (let i = 0; i < 4; i++) { add(2, i, { home: stool[i], seat: pull(A10, i) }); if (i < 2) add(0, i, { x: rnd(-17, 6), z: rnd(14, 26) }); }
+  for (let i = 0; i < 17; i++) { const f = [2, 0, 1, 2, 1, 0][i % 6]; add(f, i, f === 2 ? { seat: pull(A10, i) } : f ? { seat: pull(A6, i) } : { x: rnd(-17, 6), z: rnd(14, 26) }); }
+}
+function updStud(s, dt) {
+  const vis = Math.abs(s.y - (menu() ? view[1] - 1.7 : P.y)) < 3; s.m.visible = vis && !s.off; if (s.off) return; const ders = per.k === 'd' && !menu(), at = ders ? s.seat : s.home, shade = s.m.children[s.m.children.length - 1];
+  if (s.sat && s.sat !== at) { if ((s.wait = s.wait > 4 ? s.lag : s.wait - dt) > 0) return; s.x = s.sat.sx; s.z = s.sat.sz; s.sat = null; s.goal = null; s.path = null; shade.visible = true; }
+  if (s.sat) { s.m.position.set(s.sat.x, s.y + s.sat.h - .84 * s.k + .03, s.sat.z); s.m.rotation.y = s.r = s.sat.r; shade.visible = false; if (vis) s.m.userData.anim(dt, 0, 'sit'); return; }
+  s.sp = 0; if (at) { if (go(s, { x: at.sx, y: s.f * 4, z: at.sz }, s.v * 1.5, dt)) { s.sat = at; s.wait = 9; } }
+  else if (s.wait > 0) s.wait -= dt; else { if (!s.goal && s.f && Math.random() < .2) s.goal = { x: pick([-16.3, -4.3, 7.7]), y: s.f * 4, z: -3.7 }; // sınıfa uğra
+    if (!s.goal) s.goal = s.f === 0 ? ders || Math.random() < .55 ? { x: rnd(-18, 7), y: 0, z: rnd(13.5, 26.5) } : { x: rnd(-10, 10), y: 0, z: rnd(-1.5, 8) } : { x: rnd(-22, 22), y: s.f * 4, z: s.f === 2 && Math.random() < .5 ? rnd(3.2, 6.3) : rnd(-1.6, 1.6) }; if (s.goal.z > 3 && s.f === 2) s.goal.x = clamp(s.goal.x, -8, 8); if (go(s, s.goal, s.v, dt)) { s.goal = null; s.wait = rnd(2, 9); } }
+  if (s.want !== undefined) s.r += angd(s.want, s.r) * Math.min(1, dt * 6);
+  // oyuncuya yol ver
+  let px = 0, pz = 0; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < .7 && Math.abs(s.y - P.y) < 1) { px = (s.x - P.x) / (d + .01) * (.7 - d); pz = (s.z - P.z) / (d + .01) * (.7 - d); }
+  s.m.position.set(s.x + px, s.y, s.z + pz); s.m.rotation.y = s.r; if (vis) s.m.userData.anim(dt, s.sp, 'walk');
+}
+
+/* ---------- el ---------- */
+const hand = new THREE.Group(); let handItem = null; cam.add(hand);
+{ const { K, S: Sp, Y } = SK.prim; hand.add(new THREE.Mesh(SK.merge([[K(.045, .3), '#7d2230', SK.mtx(0, -.02, .2, 1.45)], [Y(.05, .05, .03), '#fff', SK.mtx(0, 0, .03, 1.5)], [Sp(.052), '#e8b48c', SK.mtx(0, .005, -.03, 0, 0, 0, .95, .75, 1.2)], [K(.014, .05), '#e8b48c', SK.mtx(-.04, .025, -.05, 1.3, 0, .5)]]), SK.charMat)); }
+function setHand() { if (handItem) hand.remove(handItem); handItem = null; const id = bag[bag.length - 1]; if (id) { handItem = SK.itemMesh(id); handItem.position.set(0, .04, -.07); handItem.rotation.set(.15, .5, 0); handItem.scale.setScalar(.85); hand.add(handItem); } }
+
+/* ---------- arayüz yardımcıları ---------- */
+function quizOn(b) { $('quiz').hidden = !b; document.body.classList.toggle('soru', b); if (b) msgT = 0; }
+let msgT = 0, curMode = ''; function msg(t, s = 2.4) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = s; }
+function hudBag() { const c = CAP[save.bag], b = $('bag'); b.textContent = ''; for (let i = 0; i < c; i++) { const d = document.createElement('div'); if (bag[i]) { d.className = 'f ' + SK.items[bag[i]].cls; const im = new Image(); im.src = icons[bag[i]]; im.alt = T(SK.items[bag[i]].name); d.append(im); } b.append(d); } setHand(); }
+function hudTop() {
+  const q = quota(save.day); $('day').textContent = dayName(save.day); $('qbar').style.width = Math.min(100, earned / q * 100) + '%'; $('qtxt').textContent = earned >= q ? T('{0}₺ · Hedef tamam!', earned) : T('Hedef: {0} / {1}₺', earned, q);
+  $('quest').textContent = Q.text(); $('quest').className = Q.done ? 'ok' : '';
+  $('strikes').innerHTML = [0, 1, 2].map(i => `<i class="${i < strikes ? 'x' : ''}">X</i>`).join('');
+}
+const bagVal = () => bag.reduce((a, k) => a + val(k), 0);
+
+function pop(t, cls = '') { const e = document.createElement('div'); e.className = 'pop ' + cls; e.textContent = t; document.body.append(e); later(() => e.remove(), 1100); }
+function quest(name, item) { const p = Q.emit(name, item); if (p) { save.money += p; save.quests++; questPay += p; store(); S.win(); msg(T('Yan görev tamam! +{0}₺', p), 3); } hudTop(); }
+/* ---------- ders ve teneffüs ---------- */
+function setPeriod(p, quiet) {
+  const was = per; per = p; const g = guards.find(q => q.kind === 'd');
+  if (was.k === 'd' && les && !quiet) { les.cur = null; quizOn(false); const ok = les.sat >= was.len * C.lesson.attend; if (!ok) absent++; msg(ok ? T('Teneffüs! Bu derste {0}/{1} doğru.', les.right, les.asked) : T('Yok yazıldın! Görevliler bugün daha dikkatli.'), 3.6); }
+  les = p.k === 'd' ? O.lesson(save.day, p.n) : null; O.board(SK.board, les); if (g) { g.at = false; g.ph = ''; g.sus = Math.min(g.sus, .5); g.path = null; g.wait = 0; g.range = les ? 12 : 7; if (!les) g.pts = [{ ...BOARD, r: Math.PI / 2, t: [22, 26] }, { x: -9, y: 0, z: -5.4 }, { x: -7, y: 0, z: -9 }, { x: -9.5, y: 0, z: .8 }, { x: -11, y: 0, z: -4.5 }]; }
+  if (quiet) return; S.bell(); if (les) { classStock(false); msg(T('Zil çaldı! {0} dersi, lise katı, 10-B.', T(les.sub.n)), 3.6); ghostT = 0; }
+}
+function ask() { const q = les.cur = les.qs[les.asked++]; askedAll++; les.left = C.lesson.answer; qLock = 0; S.hm(); quizOn(true); $('qzt').textContent = T(q.txt); $('quiz').querySelectorAll('button').forEach((b, i) => { b.className = ''; b.textContent = (isTouch() ? '' : i + 1 + '. ') + T(q.opts[i]); }); }
+function answer(i) { // i < 0: süre doldu
+  const q = les && les.cur; if (!q || st !== 'play') return; const ok = q.opts[i] === q.ok, bs = $('quiz').querySelectorAll('button'), g = guards.find(a => a.kind === 'd'); les.cur = null; les.last = ok; qLock = 1.3; bs.forEach((b, j) => b.className = q.opts[j] === q.ok ? 'ok' : j === i ? 'no' : '');
+  if (ok) { les.right++; right++; save.money += C.lesson.pay; store(); S.right(); pop(`+${C.lesson.pay}₺`, 'rare'); say(g, T('Aferin!')); quest('right'); } else { S.no(); say(g, i < 0 ? T('Uyuyor musun?') : T('Yanlış. Dersi dinle!')); }
+}
+function sit() { P.seat = true; P.hidden = null; P.x = SEAT.x; P.y = SEAT.y; P.z = SEAT.z; P.vx = P.vz = 0; P.yaw = Math.PI / 2; P.pitch = -.03; P.cr = 0; inp.cro = false; $('tcro').classList.remove('on'); if (les) les.came = true; }
+function stand() { P.seat = false; P.x = SEAT.x + .66; }
+function updSchool(dt) {
+  const p = O.at(time); if (p.i !== per.i) setPeriod(p); per = p; X.tick(dt);
+  if (les) { if (P.seat) les.sat += dt; if (les.cur && (les.left -= dt) <= 0) answer(-1); if (les.cur && !P.seat) { les.cur = null; quizOn(false); } }
+  if (!les && per.left < 30 && per.i < C.day.plan.length - 1) { const g = guards.find(q => q.kind === 'd'); if (g.pts.length > 1) { g.pts = [{ ...BOARD, r: Math.PI / 2, t: [60, 61] }]; g.i = 0; g.wait = 0; g.path = null; } } // zilden önce sınıfa yürür
+  if (qLock > 0 && (qLock -= dt) <= 0) quizOn(false);
+  if (les && les.cur) $('qzb').style.width = les.left / C.lesson.answer * 100 + '%';
+  updScares(dt);
+}
+/* ---------- jumpscare ---------- */
+function scare(kind, cb) { if (st !== 'play') return; st = 'scare'; held = 0; $('prompt').style.display = 'none'; $('hud').style.opacity = 0; X.start(kind, cam, () => { $('hud').style.opacity = 1; if (st === 'scare') st = 'play'; if (cb) cb(); }); }
+const inDark = () => P.y < 1 && Math.abs(P.x) < 6 && P.z < -2.7;
+function updScares(dt) {
+  if (inDark()) { if (!inDepo) S.whisper(); inDepo += dt; if (inDepo > 4 && P.z < -5.6 && X.ready('golge', dt * .5)) return scare('golge'); } else inDepo = 0;
+  if (P.y > 3 && P.y < 5 && P.x > -6 && P.x < -4.4 && P.z > 5.9 && P.z < 7.7 && !P.wc) { P.wc = true; if (X.ready('maske', C.scare.wc)) return scare('maske'); } else if (P.wc && P.x > -3) P.wc = false;
+  // Ders kaçağı boş koridorda uzakta bir gölge görebilir; yaklaşınca kaybolur.
+  if (ghost.visible) { ghostT -= dt; const d = Math.hypot(ghost.position.x - P.x, ghost.position.z - P.z); if (d < 6 || ghostT <= 0 || !les || Math.abs(ghost.position.y - P.y) > 1) { ghost.visible = false; if (d < 6 && X.ready('golge')) scare('golge'); } }
+  else if (les && per.from > 18 && !inClass() && !P.hidden && !chaseN && SK.set.scare && !X.used('koridor') && Math.abs(P.z) < 2 && Math.abs(P.x) < 20) {
+    if ((ghostT += dt) > 5) { const s = -Math.sin(P.yaw) > 0 ? 1 : -1, x = P.x + s * 13; if (Math.abs(x) < 22 && Math.abs(Math.sin(P.yaw)) > .8 && SK.losT(P.x, P.y + 1.4, P.z, x, P.y + 1.4, 0) > .99) { ghost.position.set(x, Math.round(P.y / 4) * 4, 0); ghost.rotation.y = -s * Math.PI / 2; ghost.visible = true; ghostT = 4; X.mark('koridor'); S.whisper(); } }
+  }
+}
+/* ---------- olaylar ---------- */
+let lunge = null; // yakalayan görevlinin yüzüne kısa yakın plan
+function fade(cb) { st = 'fade'; $('fade').style.opacity = 1; later(() => { $('fade').style.opacity = 0; if (st === 'fade') cb(); }, 420); }
+function toLobby() { Object.assign(P, { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, hidden: null, seat: false, cr: 0 }); inp.cro = false; held = 0; }
+function caught(g) {
+  if (C.test) (SK.yakala = SK.yakala || []).push(g.kind + (les ? '-ders' : ''));
+  if (save.pass > 0) { save.pass--; store(); S.door(); for (const o of guards) { o.st = 'patrol'; o.sus = 0; o.path = null; } g.wait = 6; g.sus = -3; P.hidden = null; say(g, T('Hmm, velinin izni varmış.')); msg(T('İzin kâğıdın seni kurtardı!')); return; }
+  S.caught(); if (SK.set.scare) lunge = { g, t: 0 }; const free = save.day === 0 && !warned; warned = true; if (!free) strikes++; const n = bag.length; bag = []; $('hurt').style.opacity = 0; A.mode('off');
+  const cls = !!les; if (les) { les.cur = null; quizOn(false); } fade(() => { lunge = null; if (cls) sit(); else toLobby(); makeGuards(); hudBag(); hudTop(); if (strikes >= C.day.strikes) return endDay(false, T('Üçüncü uyarı! Disipline gittin.')); st = 'play'; A.mode('calm'); msg(T(SAY[g.kind].got) + (n ? '\n' + T('Çantandakileri geri aldılar.') : '') + (cls ? '\n' + T('Doğru sırana!') : '') + (free ? '\n' + T('İlk gün olduğu için uyarı almadın.') : ''), 3.8); });
+}
+function findTarget() {
+  if (P.hidden) return { k: 'hide', t: .15, txt: T('Dolaptan çık') };
+  const f = new V3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)), c = cam.position; let best = null, bs = .8;
+  const test = (x, y, z, R, mk) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz); if (d > R) return; const a = (dx * f.x + dy * f.y + dz * f.z) / (d + 1e-6); if (a > bs) { bs = a; best = mk(); } };
+  const kan = P.y > 7 && P.z > 2.6 && Math.abs(P.x) < 10; for (const s of spots) if (s.item && Math.abs(s.f * 4 - P.y) < 1 && (s.zone ? !kan && Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && SK.losT(c.x, c.y, c.z, s.x, s.y + .12, s.z) > .93 : kan)) test(s.x, s.y + .06, s.z, P.seat ? C.lesson.reach : 2.1, () => { const it = SK.items[s.item]; return { k: 'item', s, t: it.t, txt: `${T(it.name)} · ${val(it.id)}₺${it.tier ? ' · ' + T(it.tier) : ''}`, cls: it.cls }; });
+  if (best) return best; bs = .55; if (P.seat) return { k: 'stand', t: .5, txt: T('Ayağa kalk') };
+  if (P.y > 7) test(SEAT.x, L + .7, SEAT.z, 2.2, () => ({ k: 'seat', t: .25, txt: T('Sırana otur') }));
+  if (P.y < 1) { if (bag.length) test(SK.locker.x, 1.3, SK.locker.z, 2.6, () => ({ k: 'bank', t: .4, txt: T('Dolabına koy · {0}₺', bagVal()) })); if (earned >= quota(save.day)) test(0, 1.4, 29.9, 3, () => ({ k: 'exit', t: .5, txt: T('Günü bitir, okuldan çık') })); }
+  for (const h of SK.hides) if (Math.abs(h.y - P.y) < 1) test(h.x, h.y + 1.2, h.z, 1.9, () => ({ k: 'hide', h, t: .3, txt: T('Dolaba saklan') }));
+  return best;
+}
+const same = (a, b) => a && b && a.k === b.k && a.s === b.s && a.h === b.h;
+function doAct(t) {
+  held = 0; inp.act = false; key.KeyE = false;
+  if (t.k === 'seat') { sit(); S.rustle(); if (les && les.sat === 0 && per.from > C.lesson.grace) { const g = guards.find(q => q.kind === 'd'); if (g.at) say(g, T('Geç kaldın, otur bakalım.')); } return; } if (t.k === 'stand') { stand(); S.rustle(); return; }
+  if (t.k === 'item') {
+    if (bag.length >= CAP[save.bag]) { S.no(); return msg(T('Çantan dolu. Lobideki dolabına götür!')); }
+    const id = t.s.item; put(t.s, null); bag.push(id); P.reach = 1; S.grab(); hudBag(); pop('+' + T(SK.items[id].name), SK.items[id].cls); { const e = $('bag').children[bag.length - 1]; if (e) e.classList.add('new'); } if (les) quest('lesson'); if (P.cr > .5) quest('sneak'); else if (!P.seat) noise(P.x, P.y, P.z, C.noise.grab - save.shoe * C.noise.grabShoe); if (id === 'deney' && X.ready('iskelet', C.scare.lab)) scare('iskelet');
+    if (id === 'altin') { msg(T('ALTIN TOST sende! Koş, dolaba!'), 3.5); const k = guards[0]; if (k.st !== 'chase') noise(P.x, P.y, P.z, C.noise.gold); } else if (bag.length === CAP[save.bag]) msg(T('Çanta doldu. Lobiye in!')); else if (bag.length === 1 && !earned) msg(T('Şimdi dikkat: çantan doluyken seni görmesinler.'));
+  } else if (t.k === 'bank') { const v = bagVal(), was = earned; earned += v; save.money += v; bankedAll += bag.length; store(); S.bank(bag.length); const put_ = bag; bag = []; hudBag(); hudTop(); pop(`+${v}₺`, 'rare'); msg(was < quota(save.day) && earned >= quota(save.day) ? T('Hedef tamam! Bahçe kapısından çıkabilirsin.') : `+${v}₺`, 3); for (const id of put_) quest('bank', id); }
+  else if (t.k === 'exit') endDay(true);
+  else if (P.hidden) { const h = P.hidden; P.hidden = null; P.x = h.x; P.z = h.z + h.s * .65; S.door(); }
+  else { const h = t.h; if (!guards.some(g => g.st === 'chase') && X.ready('maske', C.scare.hide)) return scare('maske', () => msg(T('Dolapta biri varmış! Şakacı sınıf arkadaşın.'), 3)); let by = null; for (const g of guards) if (g.st === 'chase' && g.seen < .5) by = g; P.hidden = { ...h, by }; P.x = h.x; P.z = h.z; P.yaw = h.s > 0 ? Math.PI : 0; P.pitch = 0; P.vx = P.vz = 0; S.door(); if (by) msg(T('Saklanırken seni gördü!')); quest('hide'); }
+}
+
+/* ---------- oyuncu ---------- */
+function updPlayer(dt) {
+  let mx = inp.mx + (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0), mz = inp.mz + (key.KeyS || key.ArrowDown ? 1 : 0) - (key.KeyW || key.ArrowUp ? 1 : 0); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+  if (P.seat) { P.running = false; P.vx = P.vz = 0; P.stam = clamp(P.stam + dt * C.player.regenIdle, 0, 1); cam.position.set(P.x - .06, P.y + 1.2, P.z); if (l > .6) { P.up = (P.up || 0) + dt; if (P.up > .45) { P.up = 0; stand(); } } else P.up = 0; }
+  else if (P.hidden) { cam.position.set(P.x, P.y + 1.55, P.z); P.running = false; const c = P.hidden.s > 0 ? Math.PI : 0; P.yaw = c + clamp(angd(P.yaw, c), -.8, .8); }
+  else {
+    const cro = inp.cro || key.KeyC || key.ControlLeft; P.cr += ((cro ? 1 : 0) - P.cr) * Math.min(1, dt * 11); const mv = l > .1;
+    if (P.stam <= 0) P.tired = true; if (P.stam > .3) P.tired = false; const run = (inp.run || key.ShiftLeft || key.ShiftRight) && mv && !cro && !P.tired; P.running = run;
+    P.stam = clamp(P.stam + dt * (run ? -1 / (C.player.stamSec + save.stam * C.player.stamPerLevel) : (mv ? C.player.regenWalk : C.player.regenIdle) + save.stam * C.player.regenPerLevel), 0, 1);
+    const sp = cro ? C.player.crouch + save.shoe * C.player.crouchShoe : run ? C.player.run : C.player.walk, s = Math.sin(P.yaw), c = Math.cos(P.yaw), tx = (mx * c + mz * s) * sp, tz = (-mx * s + mz * c) * sp, k = Math.min(1, dt * 12);
+    P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k; const n = Math.ceil(Math.hypot(P.vx, P.vz) * dt / .15) || 1;
+    for (let i = 0; i < n; i++) { P.x += P.vx * dt / n; P.z += P.vz * dt / n; SK.collide(P, C.player.radius, P.cr > .5 ? 1 : 1.6); P.x = clamp(P.x, -23.6, 23.6); P.z = clamp(P.z, -10.1, 29.6); const g = SK.groundY(P.x, P.z, P.y); P.y += (g - P.y) * (Math.abs(g - P.y) > .7 ? .25 : .6); }
+    const v = Math.hypot(P.vx, P.vz); P.step += v * dt; P.bob += v * dt * 2.1;
+    if (P.step > (run ? 2 : 1.55)) { P.step = 0; S.step((cro ? .25 : run ? 1.3 : .7) * (1 - save.shoe * .25)); if (run) noise(P.x, P.y, P.z, C.noise.run - save.shoe * C.noise.runShoe); }
+    cam.position.set(P.x, P.y + 1.56 - P.cr * .62 + (RM.matches ? 0 : Math.sin(P.bob * 2) * .022) * Math.min(1, v / 3), P.z);
+  }
+  cam.rotation.set(P.pitch, P.yaw, RM.matches ? 0 : Math.cos(P.bob) * .003);
+  P.reach = Math.max(0, P.reach - dt * 3); const ho = held > 0 && target && target.k === 'item' ? Math.min(1, held * 3) : P.reach, w = cam.aspect < 1 ? .13 : .27;
+  hand.visible = !P.hidden && (bag.length > 0 || ho > 0); hand.position.set(w * (1 - ho * .5), -.23 + ho * .1 + Math.sin(P.bob * 2) * .006, -.42 - ho * .22); hand.rotation.set(-.05, .22, 0);
+}
+function updAct(dt) {
+  const t = findTarget(); if (!same(t, target)) { held = 0; } const old = target; target = t; if (old && old.s && old.s.m && (!t || t.s !== old.s)) old.s.m.scale.setScalar(old.s.item === 'altin' ? 1.4 : 1.25);
+  const p = $('prompt'); if (!t) { p.style.display = 'none'; $('tact').className = 'dim'; held = 0; return; }
+  p.style.display = P.seat && les && (les.cur || qLock > 0) && t.k === 'stand' ? 'none' : 'block'; p.className = t.cls || ''; const pre = document.body.classList.contains('touch') ? '' : 'E  '; $('ptxt').textContent = pre + t.txt; $('tact').className = ''; $('tact').textContent = T({ item: 'Çal', bank: 'Koy', exit: 'Çık', hide: P.hidden ? 'Çık' : 'Saklan', seat: 'Otur', stand: 'Kalk' }[t.k]);
+  if (t.s && t.s.m) t.s.m.scale.setScalar((t.s.item === 'altin' ? 1.4 : 1.25) * (1.12 + Math.sin(t0 * 7) * .06));
+  if (key.KeyE || inp.act || key.Mouse) { if (held === 0 && t.k === 'item') S.rustle(); held += dt; if (held >= t.t) doAct(t); } else held = 0;
+  $('pbar').style.width = Math.min(100, held / t.t * 100) + '%';
+}
+
+/* ---------- işaretler ---------- */
+const v = new V3(); let mk = { x: 0, y: 1.5, z: 0 }, mkT = 0, mkGoal = null;
+function proj(el, x, y, z, clampIt) { v.set(x, y, z).project(cam); let X = v.x, Y = v.y; const back = v.z > 1; if (back) { X = -X; Y = -.75; } if (!clampIt && (back || Math.abs(X) > 1.1 || Math.abs(Y) > 1.1)) { el.style.opacity = 0; return; } if (clampIt) { X = clamp(X, -.88, .88); if (back) X = X < 0 ? -.88 : .88; Y = clamp(Y, -.45, .6); } el.style.transform = `translate(${(X + 1) / 2 * innerWidth}px,${(1 - Y) / 2 * innerHeight}px) translate(-50%,-50%)`; el.style.opacity = 1; }
+function marks(dt) {
+  const full = bag.length >= CAP[save.bag] || bag.length && (chaseN || P.y < 7 || earned + bagVal() >= quota(save.day) && !(save.day === 4 && !bag.includes('altin') && earned < quota(4))), q = earned >= quota(save.day);
+  const cl = les && !full && per.from < 25 && !P.seat && !inClass();
+  const g = cl ? { x: 1.1, y: L, z: -6.4, n: '10-B' } : les && inClass() ? null : full ? { x: -10.6, y: 0, z: 5.5, n: T('Dolabım') } : q && !bag.length ? { x: 0, y: 0, z: 28.6, n: T('Çıkış') } : P.y > 7 && P.z > 2.7 && Math.abs(P.x) < 10 ? null : { x: P.x < 0 ? -7.4 : 7.4, y: L, z: 3.4, n: T('Kantin') };
+  mkT -= dt; if (!g || P.hidden) { $('mark').style.opacity = 0; mkGoal = null; return; }
+  if (mkT <= 0 || !mkGoal || mkGoal.n !== g.n) {
+    mkT = .5; const p = SK.path(P.x, P.y, P.z, g.x, g.y, g.z); let d = 0, o = null; if (p) { for (let i = 1; i < p.length; i++) { d += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z); if (!o && d >= 6) o = p[i]; } o = o || p[p.length - 1]; } else o = g;
+    if (!mkGoal || Math.hypot(mk.x - o.x, mk.z - o.z) > 12) mk = { x: o.x, y: o.y + 1.5, z: o.z }; mkGoal = { ...o, n: g.n, d };
+  }
+  const k = Math.min(1, dt * 5); mk.x += (mkGoal.x - mk.x) * k; mk.y += (mkGoal.y + 1.5 - mk.y) * k; mk.z += (mkGoal.z - mk.z) * k; $('mark').lastElementChild.textContent = `${g.n} ${Math.round(mkGoal.d)} m`; proj($('mark'), mk.x, mk.y, mk.z, true);
+}
+function hudLive(dt) {
+  msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; const left = Math.max(0, DAYLEN - time), c = $('clock'); c.textContent = `${left / 60 | 0}:${String(left % 60 | 0).padStart(2, '0')}`; c.className = left < 45 ? 'low' : '';
+  { const g = les && guards.find(q => q.kind === 'd'), e = $('ders'), m = Math.ceil(per.left), tx = les ? T('Ders: {0}', T(les.sub.n)) : T('Teneffüs'), sm = !les ? '' : !P.seat ? (inClass() ? T('Sırana otur') : T('Sınıfın: 10-B')) : !g.at ? T('Öğretmen geliyor') : g.ph === 'yaz' ? T('Öğretmen tahtada') : T('Öğretmen bakıyor!');
+    const k = tx + sm + m + st; if (k !== e.dataset.k) { e.dataset.k = k; e.className = les ? 'd' : ''; e.textContent = `${tx} · ${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`; if (les) { const i = document.createElement('small'); i.textContent = sm; i.className = P.seat && g.at ? g.ph === 'yaz' ? 'yaz' : 'bak' : ''; e.append(i); } } }
+  const f = 2 - Math.round(clamp(P.y / 4, 0, 2));[...$('floors').children].forEach((e, i) => e.className = i === f ? 'on' : '');
+  let m = 0, ch = 0, sp = null, who = null; for (const g of guards) { if (g.st === 'chase') ch++; if (g.sus > m) { m = g.sus; who = g; } if (g.sayT > 0 && Math.abs(g.y - P.y) < 3 && (!sp || g.sayT > sp.sayT)) sp = g; }
+  const md = ch ? 'chase' : inDark() || ghost.visible || les && per.from > 14 && !inClass() && !(P.y > 7 && P.z > 2.6) ? 'dark' : les && inClass() ? 'off' : 'calm'; if (md !== curMode) A.mode(curMode = md); if (!ch && chaseN) { msg(T('Atlattın!'), 1.6); } chaseN = ch;
+  const e = $('eye'); e.style.opacity = m > .04 || ch ? 1 : 0; const col = ch ? '#ff3b2a' : m > .55 ? '#ff9a2a' : '#ffe27a'; e.firstElementChild.style.background = `conic-gradient(${col} ${m * 360}deg,#0009 0)`; e.firstElementChild.textContent = ch ? '!' : '?'; e.lastElementChild.textContent = ch ? T('KAÇ!') : T('Şüpheleniyorlar');
+  { const d = $('dir'), on = who && (m > .15 || ch) && Math.abs(who.y - P.y) < 3; d.style.opacity = on ? 1 : 0; if (on) { const dx = who.x - P.x, dz = who.z - P.z, a = Math.atan2(dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw), -dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw)); d.style.transform = `rotate(${a}rad)`; d.style.color = col; } }
+  $('hurt').style.opacity = ch ? .35 + (RM.matches ? 0 : Math.sin(t0 * 8) * .15) : 0; $('stam').style.opacity = P.stam < .98 ? 1 : 0; $('stam').firstElementChild.style.width = P.stam * 100 + '%'; $('stam').firstElementChild.style.background = P.tired ? '#ff6a55' : '#8fe0b0';
+  if (sp) { $('say').textContent = sp.text; proj($('say'), sp.x, sp.y + 2.25, sp.z, false); } else $('say').style.opacity = 0; marks(dt);
+}
+
+/* ---------- ekranlar ---------- */
+const ui = $('ui'); function show(html, shade = true) { ui.className = shade ? 'shade' : ''; ui.innerHTML = html; $('hud').hidden = true; ui.scrollTop = 0; } function hide() { ui.innerHTML = ''; ui.className = ''; $('hud').hidden = false; }
+const on = (id, f) => { const e = $(id); if (e) e.onclick = () => { A.init(); S.click(); f(); }; };
+const isTouch = () => document.body.classList.contains('touch'), menu = () => st === 'title' || st === 'scene';
+function title() {
+  X.stop(cam); $('hud').style.opacity = 1; lunge = null; les = null; per = O.at(0); ghost.visible = false; P.seat = false; quizOn(false);
+  st = 'title'; view = D.view.bahce; A.mode('calm'); unlock(); $('hurt').style.opacity = 0; $('tut').hidden = true; const has = save.day || save.money;
+  show(`<section class="title"><h1>Steal from Kantin</h1><p>${T('Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla. Yakalanmadan lobideki dolabına sakla.')}</p>
+  <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(save.day)) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}<button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
+  <p class="keys">${isTouch() ? T('Çubukla yürü, ekranın diğer yarısını kaydırarak bak. "Çal" düğmesini basılı tut.') : T('WASD yürü · Fare bak · Shift koş · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur')}</p><p class="ver">${SK.set.scare ? T('Jumpscare içerir. Ayarlardan kapatabilirsin.') + '<br>' : ''}v${C.version}${SK.store.ok ? '' : ' · ' + T('Kayıt kapalı: ilerleme saklanamıyor')}</p></section>`, false);
+  on('go', enter); on('cfg', () => SK.settings.open(G, title));
+  on('nw', () => { const b = $('nw'); if (b.dataset.sure) { SK.store.erase(); save = SK.store.fresh(); store(); enter(); } else { b.dataset.sure = 1; b.textContent = T('Kayıt silinsin mi?'); } });
+}
+const enter = () => SK.story.play(G, save.day, 'in', brief);
+function sceneView(name) { st = 'scene'; view = D.view[name]; A.mode('calm'); unlock(); const g = guards[0]; if (name === 'kantin' && g) Object.assign(g, { x: .3, y: L, z: 8.6, i: 0, r: Math.PI, wait: 1e9, path: null }); }
+function brief() {
+  st = 'title'; view = D.view.bahce; const e = Q.event(save.day), q = Q.def(save.day);
+  show(`<div class="card"><h2>${dayName(save.day)}</h2>${e ? `<p class="money">${T(e.name)}</p>` : ''}<p>${T('Zil çalmadan dolabına {0}₺ değerinde eşya koy. Üç kez yakalanırsan gün yanar.', `<b class="money">${quota(save.day)}</b>`)}</p><p>${T(D.tips[save.day] || D.tipExtra)}</p><p><b>${T('Yan görev')}:</b> ${T(q.txt)} (+${q.pay}₺)</p>${shop()}<div class="btns"><button id="go" class="red">${T('Okula gir')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`); bindShop(brief); on('go', startDay); on('bk', title);
+}
+const UPT = { bag: l => l < C.up.bag.length ? T('{0} yerine {1} eşya', CAP[l], CAP[l + 1]) : T('En büyük çanta'), shoe: () => T('Daha az ses, hızlı eğilme'), stam: () => T('Daha uzun koş, çabuk dinlen'), pass: l => l ? T('Hazır: 1 yakalanmayı affettirir') : T('1 yakalanmayı affettirir') };
+function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}</div><div class="shop">${D.upgrades.map(([k, n]) => { const p = C.up[k][save[k]]; return `<div><b>${T(n)}</b><small>${UPT[k](save[k])}</small><button id="u-${k}" ${p === undefined || save.money < p ? 'disabled' : ''}>${p === undefined ? T('Tamam') : p + '₺'}</button></div>`; }).join('')}</div>`; }
+function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
+function startDay() { SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(save.day); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); P.z = 27.5; stockAll(); makeGuards(); hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); msg(T('{0}: {1}₺ topla', dayName(save.day), quota(save.day)), 3); if (!save.tut) SK.tut.start(); else SK.tut.stop(); }
+function endDay(ok, why) {
+  st = 'end'; unlock(); SK.tut.stop(); $('hurt').style.opacity = 0; A.mode('off'); ok = ok && earned >= quota(save.day); const was = save.day; if (ok) { S.win(); if (!strikes && !warned) quest('clean'); }
+  les = null; per = O.at(0); O.board(SK.board, null); quizOn(false); P.seat = false; ghost.visible = false; const note = askedAll || absent ? `<p><b>${T('Karne')}:</b> ${T('{0}/{1} doğru cevap', right, askedAll)}${absent ? ' · ' + T('{0} derste yok yazıldın', absent) : ''}</p>` : '';
+  const stars = ok ? 1 + (strikes || warned ? 0 : 1) + (Q.done ? 1 : 0) : 0, qt = Q.text(), qd = Q.done, qp = questPay; if (ok) { save.day++; if (was === 4) save.done = true; store(); }
+  const draw = () => {
+    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T('Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T('Beş günü atlattın, kantin kurtuldu. İstersen ek mesaiyle devam et.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, quota(was))}`}</p><p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${shop()}<div class="btns"><button id="go" class="red">${ok ? T('Sıradaki: {0}', dayName(save.day)) : T('Tekrar dene')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`);
+    bindShop(draw); on('go', enter); on('bk', title);
+  }; if (ok) SK.story.play(G, was, 'out', draw); else draw();
+}
+function pause() {
+  if (st !== 'play') return; st = 'pause'; unlock(); for (const k in key) key[k] = false; stopTouch(); A.mode('off');
+  show(`<div class="card"><h2>${T('Mola')}</h2><p>${T('Oyun durdu.')}</p><div class="btns"><button id="go" class="red">${T('Devam et')}</button><button id="cfg">${T('Ayarlar')}</button><button id="snd">${sndOn ? T('Sesi kapat') : T('Sesi aç')}</button>${SK.tut.on ? `<button id="tskip" class="quiet">${T('Öğreticiyi geç')}</button>` : ''}<button id="bk" class="quiet">${T('Günü bırak')}</button></div></div>`);
+  on('go', () => { hide(); st = 'play'; chaseN = 0; last = 0; A.mode('calm'); curMode = ''; SK.tut.draw(); hudTop(); lock(); }); on('cfg', () => SK.settings.open(G, () => { st = 'play'; pause(); })); on('tskip', () => { SK.tut.stop(); save.tut = true; store(); $('go').click(); }); on('snd', () => { sndOn = A.toggle(); $('snd').textContent = sndOn ? T('Sesi kapat') : T('Sesi aç'); }); on('bk', title);
+}
+let sndOn = true;
+// Diğer modüllerin (hikâye, ayarlar) kullandığı dar arayüz.
+const G = { show, on, portraits: {}, get save() { return save; }, persist: () => store(), scene: sceneView, sound: n => S[n](), quality: () => quality(), diag: () => `v${C.version} · ${T({ low: 'Düşük', med: 'Orta', high: 'Yüksek' }[level])} · ${innerWidth}×${innerHeight} · ${fps | 0} fps${SK.sys.log.length ? ' · ' + SK.sys.log[SK.sys.log.length - 1] : ''}` };
+
+/* ---------- girdiler ---------- */
+let noLock = false, drag = null;
+function lock() { if (isTouch() || noLock) return; try { const p = $('gl').requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch (e) { noLock = true; } }
+function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+function full() { if (!isTouch() || /KantinApp/.test(navigator.userAgent)) return; try { const p = document.documentElement.requestFullscreen(); p && p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } }
+ev(document, 'pointerlockerror', () => noLock = true);
+ev(document, 'pointerlockchange', () => { if (document.pointerLockElement && !['play', 'scare', 'fade'].includes(st)) return unlock(); // kilit geç geldiyse menüde fareyi bırak
+  if (!document.pointerLockElement && st === 'play' && !isTouch()) pause(); });
+const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.3); };
+ev(window, 'mousemove', e => { if (st === 'play' && document.pointerLockElement) turn(clamp(e.movementX, -180, 180), clamp(e.movementY, -180, 180), C.look.mouse * SK.set.sensM); });
+ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
+ev(window, 'keyup', e => key[e.code] = false); ev(window, 'blur', () => { for (const k in key) key[k] = false; });
+ev(document, 'visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } else A.resume(); });
+let sid = null, lid = null, lx = 0, ly = 0, sx = 0, sy = 0; const stick = $('stick');
+function stopTouch() { sid = lid = null; inp.mx = inp.mz = 0; inp.act = false; stick.firstElementChild.style.transform = ''; }
+ev(window, 'pointerdown', e => { if (e.pointerType === 'touch' && !isTouch()) { document.body.classList.add('touch'); SK.tut.draw(); } });
+ev($('gl'), 'pointerdown', e => {
+  if (st !== 'play') return; if (e.pointerType !== 'touch') { if (!document.pointerLockElement) { if (noLock) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } else lock(); } else if (e.button === 0) key.Mouse = true; return; }
+  const mv = SK.set.left ? e.clientX > innerWidth * .56 : e.clientX < innerWidth * .44; if (mv && sid === null) { sid = e.pointerId; const r = stick.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 110) { sx = e.clientX; sy = e.clientY; } moveStick(e); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; }
+});
+function moveStick(e) { let x = (e.clientX - sx) / 52, y = (e.clientY - sy) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } inp.mx = Math.abs(x) < .12 ? 0 : x; inp.mz = Math.abs(y) < .12 ? 0 : y; stick.firstElementChild.style.transform = `translate(${x * 40}px,${y * 40}px)`; }
+ev(window, 'pointermove', e => { if (st !== 'play') return; if (e.pointerId === sid) moveStick(e); else if (e.pointerId === lid) { turn(e.clientX - lx, e.clientY - ly, e.pointerType === 'touch' ? C.look.touch * SK.set.sensT : C.look.drag * SK.set.sensM); lx = e.clientX; ly = e.clientY; } });
+const up = e => { key.Mouse = false; if (e.pointerId === sid) { sid = null; inp.mx = inp.mz = 0; stick.firstElementChild.style.transform = ''; } if (e.pointerId === lid) lid = null; }; ev(window, 'pointerup', up); ev(window, 'pointercancel', up);
+{ const a = $('tact'); ev(a, 'pointerdown', e => { e.preventDefault(); inp.act = true; }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) ev(a, n, () => inp.act = false);
+  const tg = (id, k, o) => ev($(id), 'pointerdown', e => { e.preventDefault(); inp[k] = !inp[k]; if (inp[k]) inp[o] = false; $('trun').classList.toggle('on', inp.run); $('tcro').classList.toggle('on', inp.cro); }); tg('trun', 'run', 'cro'); tg('tcro', 'cro', 'run'); $('bpause').onclick = pause; $('quiz').querySelectorAll('button').forEach((b, i) => ev(b, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); answer(i); })); }
+ev(window, 'contextmenu', e => e.preventDefault()); if (coarse) document.body.classList.add('touch');
+window.kantinPause = pause;
+window.kantinBack = () => { if (st === 'play') { pause(); return true; } if (st === 'scene') { SK.story.end(); return true; } if (st === 'fade' || st === 'scare') return true; if ($('ui').querySelector('.set')) { $('go').click(); return true; } if (st === 'load' || st === 'title' && $('ui').querySelector('.title')) return false; if (st === 'pause') { $('go').click(); return true; } title(); return true; };
+
+/* ---------- döngü ---------- */
+function vis() { const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), near = !menu() && Math.abs(P.x) > 12; SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = Math.abs(g.y - y) < 4.5; }
+function tick(dt) {
+  t0 += dt; if (fxOn) for (const a of SK.anims) a(t0); for (const m of SK.flags) if (SK.outG.visible) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(x * 3.4 + t0 * 4) * .1 * (.9 - x)); } a.needsUpdate = true; }
+  if (menu()) { const a = RM.matches ? 0 : Math.sin(t0 * .12), k = st === 'title' ? 1 : .12; cam.position.set(view[0] + a * 2.5 * k, view[1], view[2]); cam.rotation.set(view[4], view[3] + a * .1 * k, 0); hand.visible = false; updGuard0(dt); for (const s of studs) updStud(s, dt); }
+  if (st === 'scare') X.update(dt, cam, RM.matches);
+  if (st === 'fade' && lunge) { const g = lunge.g, k = Math.min(1, (lunge.t += dt) / .22), h = 1.6 * (LOOK[g.kind].size || 1), dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz) || 1, e = 1 - (1 - k) * (1 - k); cam.position.lerp(v.set(g.x + dx / d * .8, g.y + h, g.z + dz / d * .8), e * .5); g.r = Math.atan2(dx, dz); g.m.rotation.y = g.r; cam.rotation.set(0, Math.atan2(dx, dz), RM.matches ? 0 : Math.sin(t0 * 60) * .03 * (1 - k)); hand.visible = false; }
+  if (st === 'play') {
+    updSchool(dt); if (st !== 'play') return;
+    if (!SK.tut.frozen) time += dt; if (time > DAYLEN - C.day.warn && !belled) { belled = true; msg(T('Son {0} saniye!', C.day.warn)); S.hm(); }
+    updPlayer(dt); updAct(dt); if (st !== 'play') return;
+    if (SK.tut.on && SK.tut.update(dt, { yaw: P.yaw, x: P.x, z: P.z, kantin: P.y > 7 && P.z > 2.6 && Math.abs(P.x) < 10, crouch: P.cr > .5, bag: bag.length, hidden: !!P.hidden, banked: earned > 0 })) { save.tut = true; store(); msg(T('Öğretici bitti. İyi avlar!'), 3); } for (const g of guards) { updGuard(g, dt); if (st !== 'play') return; } for (const s of studs) updStud(s, dt); for (const g of guards) cone(g);
+    if ((restock -= dt) < 0) { restock = C.shop.restockSec; const e = spots.filter(s => !s.item && !s.zone && !['kasa', 'altin'].includes(s.pool[0]) && Math.hypot(s.x - P.x, s.z - P.z) + Math.abs(s.y - P.y) > 4); if (e.length) { const s = pick(e); put(s, pick(s.pool)); } }
+    hudLive(dt); if (time >= DAYLEN) { S.bell(); if (earned >= quota(save.day)) endDay(true); else endDay(false, T('Zil çaldı!')); }
+  }
+}
+function updGuard0(dt) { const g = guards[0]; if (!g) return; const p = g.pts[g.i]; g.sp = 0; if (g.wait > 0) { g.wait -= dt; g.want = p.r; if (g.wait <= 0) g.i = (g.i + 1) % 5; } else if (go(g, p, g.walk, dt)) g.wait = 4; g.r += angd(g.want || 0, g.r) * Math.min(1, dt * 5); g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, g.wait > 0 ? p.m : ''); g.cone.visible = false; if (guards[1]) guards[1].cone.visible = false; }
+let last = 0, manual = false, fps = 60, lost = false;
+function frame(t) {
+  if (manual) return; requestAnimationFrame(frame); if (st === 'pause' || lost || document.hidden) { last = 0; return; }
+  const cap = menu() || st === 'end' ? 30 : C.quality[level].fps; if (!last) last = t - 16; const raw = (t - last) / 1000; if (cap < 60 && raw < .9 / cap) return; // menüde 30 kare: pil ve ısı
+  last = t; fps += (1 / Math.max(.001, raw) - fps) * .05; tick(Math.min(.05, raw)); vis(); R.render(scene, cam);
+  if (st === 'play' && raw < .5 && SK.set.quality === 'auto') { slow += raw; if (++nf === 90) { const avg = slow / 90; nf = slow = 0; if (avg > .026) { if (pr > .8) { pr = Math.max(.75, pr * .8); size(); } else if (level !== 'low') { const p = pr; quality('low'); pr = p; size(); } } } }
+}
+ev($('gl'), 'webglcontextlost', e => { e.preventDefault(); lost = true; SK.sys.note('webgl', 'bağlam kayboldu'); pause(); });
+ev($('gl'), 'webglcontextrestored', () => { lost = false; last = 0; SK.sys.note('webgl', 'bağlam geri geldi'); });
+function makeIcons() { const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .01, 5); s.add(new THREE.HemisphereLight('#fff', '#b9a58c', 2.6)); const d = new THREE.DirectionalLight('#fff', 1.6); d.position.set(-1, 2, 1); s.add(d); R.setPixelRatio(1); R.setSize(96, 96, false); R.setClearColor(0, 0); for (const id in SK.items) { const m = SK.itemMesh(id); m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere, k = b.radius * 3.9; m.rotation.y = .5; c.position.set(0, b.center.y + k * .55, k * .84); c.lookAt(0, b.center.y, 0); s.add(m); R.render(s, c); icons[id] = R.domElement.toDataURL(); s.remove(m); }
+  R.setSize(160, 160, false); c.fov = 24; c.updateProjectionMatrix(); for (const k in LOOK) { const m = SK.char(LOOK[k]); m.rotation.y = .25; s.add(m); const h = 1.6 * (LOOK[k].size || 1); c.position.set(0, h + .02, 1.75); c.lookAt(0, h - .02, 0); R.render(s, c); G.portraits[k] = R.domElement.toDataURL(); s.remove(m); m.traverse(o => { if (o.geometry && o.geometry !== SK._sg) o.geometry.dispose(); }); }
+}
+async function boot() {
+  const step = async (n, t) => { $('lbar').style.width = n + '%'; $('ltxt').textContent = T(t); await new Promise(r => setTimeout(r, 16)); };
+  SK.setLang(SK.set.lang); await step(10, 'Okul açılıyor…');
+  try { await Promise.race([Promise.all(['40px "Paytone One"', '500 40px "Baloo 2"', '700 40px "Baloo 2"'].map(f => document.fonts.load(f, 'KANTİNğşı₺'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { SK.sys.note('font', e.message); }
+  await step(35, 'Sıralar diziliyor…'); SK.build(); scene.add(SK.root, itemsG); makeSpots();
+  await step(75, 'Tostlar hazırlanıyor…'); makeIcons(); Q.start(save.day); stockAll(); makeGuards(); makeStuds(); { const g = SK.face('iskelet'); g.position.set(5.35, 4, 9.6); g.rotation.y = -2.4; g.material = SK.charMat; SK.floorsG[1].add(g); ghost = SK.face('golge'); ghost.visible = false; scene.add(ghost); } O.board(SK.board, null); quality(); SK.settings.apply(G); await step(100, 'Hazır!');
+  if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
+  SK.booted = true; title(); requestAnimationFrame(frame);
+}
+boot().catch(e => { SK.booted = false; SK.sys.note('açılış', e.message); SK.sys.fatal(T('Oyun açılamadı'), T('Beklenmeyen bir hata oldu.')); });
+}

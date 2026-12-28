@@ -1,0 +1,75 @@
+@font-face{font-family:"Paytone One";src:url(fonts/paytone-one-latin-ext-400-normal.woff2);unicode-range:U+100-2BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Paytone One";src:url(fonts/paytone-one-latin-400-normal.woff2);unicode-range:U+0-FF,U+131,U+2000-206F}
+@font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-ext-500-normal.woff2);unicode-range:U+100-2BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Baloo 2";font-weight:500;src:url(fonts/baloo-2-latin-500-normal.woff2);unicode-range:U+0-FF,U+131,U+2000-206F}
+@font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-ext-700-normal.woff2);unicode-range:U+100-2BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Baloo 2";font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2);unicode-range:U+0-FF,U+131,U+2000-206F}
+:root{--red:#d8322a;--mus:#f6b420;--cream:#fff4dc;--board:#1d3a31;--ink:#2b1a12;color-scheme:only light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d3a31;color:var(--cream);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}#hud>*{position:absolute}
+button{font:400 18px/1 "Paytone One",sans-serif;color:var(--ink);background:var(--mus);border:0;border-radius:12px;min-height:46px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #a86c08}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #a86c08}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #861611}button.quiet{background:#ffffff24;color:var(--cream);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+.bar{height:9px;border-radius:9px;background:#0006;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--mus);border-radius:9px}
+#goal{left:14px;top:12px;width:212px;padding:8px 12px 9px;border-radius:12px;background:#1d3a31;border:3px solid #8a5a33}
+#goal .row{display:flex;justify-content:space-between;font:400 17px/1.3 "Paytone One"}#clock.low{color:#ff8d7c}#qtxt{font-size:14px;margin-top:3px}
+#floors{left:14px;top:134px;display:grid;gap:3px;width:104px}#floors span{font-size:13px;padding:2px 9px;border-radius:6px;background:#0007;color:#ffffffa8}#floors .on{background:var(--mus);color:var(--ink);font-weight:700}
+#strikes{right:72px;top:16px;display:flex;gap:5px}#strikes i{width:24px;height:32px;border-radius:3px;background:#fff8;font:400 18px/32px "Paytone One";text-align:center;color:transparent}#strikes i.x{background:#fff;color:var(--red);transform:rotate(-7deg)}
+#bpause{right:14px;top:10px;width:46px;padding:0;pointer-events:auto;display:flex;gap:6px;align-items:center;justify-content:center}#bpause i{width:6px;height:18px;background:var(--ink);border-radius:2px}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007}
+#eye{left:50%;top:12px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .2s}#eye .ring{width:54px;height:54px;margin:auto;border-radius:50%;display:grid;place-items:center;font:400 30px/1 "Paytone One"}#eye span{font-weight:700;text-shadow:0 1px 3px #000}
+#prompt{left:50%;top:57%;transform:translateX(-50%);text-align:center;padding:6px 14px 8px;border-radius:10px;background:#000a;font-weight:700;white-space:nowrap;display:none}#prompt .bar{margin-top:3px;height:7px}#prompt.rare{color:#ffd34a}#prompt.fine{color:#9fdcff}
+#mark{left:0;top:0;text-align:center;font-weight:700;font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000;will-change:transform}#mark i{display:block;width:18px;height:18px;margin:-9px auto 3px;background:var(--mus);transform:rotate(45deg);border-radius:4px;border:3px solid var(--ink)}#mark span{display:block;margin-top:2px}
+#msg{left:50%;top:25%;transform:translateX(-50%);width:min(90vw,560px);text-align:center;font:400 24px/1.2 "Paytone One";text-shadow:0 2px 0 #0008,0 0 10px #000a;opacity:0;transition:opacity .25s}
+#say{left:0;top:0;max-width:220px;padding:5px 12px;border-radius:12px;background:#fff;color:#251712;font-weight:700;opacity:0;line-height:1.2;transition:opacity .15s}
+#bag{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px}#bag div{width:46px;height:46px;border-radius:9px;background:#0007;border:2px solid #ffffff3d}#bag .f{background:#fff4dcde;border-color:var(--mus)}#bag .fine{border-color:#6cc3f5}#bag .rare{border-color:#ffd34a;background:#fff1b8}#bag img{width:100%;height:100%;display:block}
+#stam{left:50%;bottom:68px;transform:translateX(-50%);width:130px;height:5px;border-radius:5px;background:#0007;overflow:hidden;opacity:0;transition:opacity .3s}#stam i{display:block;height:100%;background:#8fe0b0}
+#touch{inset:0;display:none}.touch #touch{display:block}#stick{transform:scale(var(--ks,1));transform-origin:left bottom;position:absolute;left:34px;bottom:44px;width:124px;height:124px;border-radius:50%;background:#ffffff1f;border:2px solid #ffffff5c}#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff4dcd9}
+#touch button{transform:scale(var(--ks,1));transform-origin:right bottom;position:absolute;border-radius:50%;padding:0;pointer-events:auto;touch-action:none}#tact{right:28px;bottom:88px;width:88px;height:88px;font-size:22px}#trun{right:130px;bottom:52px;width:66px;height:66px;font-size:17px}#tcro{right:34px;bottom:190px;width:62px;height:62px;font-size:16px}#touch .on{background:#fff}#tact.dim{opacity:.5}
+#fade,#hurt{position:fixed;inset:0;pointer-events:none;opacity:0}#fade{background:#120c09;transition:opacity .35s}#hurt{box-shadow:inset 0 0 130px 30px #d8322a}
+#ui{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:grid;align-items:center}#ui:empty{display:none}#ui.shade{background:#120c09b8}
+#load{justify-self:center;font:400 26px "Paytone One"}
+.title{align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px clamp(20px,5vw,70px);width:min(100%,620px);background:linear-gradient(90deg,#1d3a31f2 55%,#1d3a3100)}
+h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--cream)}h2{font:400 32px/1.05 "Paytone One";margin:0}.title p,.card p{margin:0;max-width:44ch}
+.btns{display:flex;flex-wrap:wrap;gap:12px}.keys{font-size:14px;opacity:.9}
+.card{justify-self:center;width:min(94vw,640px);margin:12px 0;padding:20px 24px 24px;background:var(--board);border:8px solid #8a5a33;border-radius:12px;display:grid;gap:13px}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop>div{background:#ffffff14;border-radius:9px;padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}.shop b{font-size:17px}.shop small{font-size:13px;grid-row:2;line-height:1.25}.shop button{grid-row:1/3;grid-column:2;padding:8px 12px;font-size:16px}
+.card .btns{position:sticky;bottom:-24px;background:var(--board);padding:8px 0 6px}
+.money{font:400 22px "Paytone One";color:#ffd34a}
+@media(max-width:560px){.shop{grid-template-columns:minmax(0,1fr)}.title{background:linear-gradient(0deg,#1d3a31f7 36%,#1d3a3100 62%);justify-content:flex-end}#strikes{top:64px;right:16px}#eye{top:66px}#prompt{top:54%}#stick{bottom:92px}#tact{bottom:136px}#trun{bottom:100px}#tcro{bottom:238px}#touch button{font-size:16px}#goal{width:190px}#bag div{width:40px;height:40px}}
+@media(max-height:460px){#floors{top:126px}#msg{font-size:20px;top:22%}.card{gap:9px;padding:12px 18px 14px;border-width:6px}.title{gap:10px}#stick{bottom:24px;left:28px}#tact{bottom:60px}#trun{bottom:24px}#tcro{bottom:156px}.title p{font-size:14px}h1{font-size:42px}.card .btns{bottom:-2px}}
+
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#1a0d0466 100%)}
+#hud,#ui{z-index:2}#fade,#hurt{z-index:3}
+.pop{position:fixed;z-index:4;left:0;right:0;text-align:center;top:44%;pointer-events:none;font:400 26px/1 "Paytone One";color:#fff;text-shadow:0 2px 0 #0009,0 0 12px #0008;animation:pop 1.1s ease-out both}.pop.rare{color:#ffd34a;font-size:34px}
+@keyframes pop{0%{transform:scale(.5);opacity:0}18%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}65%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+#bag .new{animation:bagin .35s ease-out}@keyframes bagin{0%{transform:scale(1.7) translateY(-24px)}100%{transform:none}}
+#qbar{transition:width .6s}
+#say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.card{animation:cardin .28s ease-out;box-shadow:0 14px 40px #0009,inset 0 0 40px #0005}@keyframes cardin{from{transform:translateY(24px) scale(.97);opacity:0}}
+.title h1{text-shadow:0 4px 0 #0f2520}
+@media(prefers-reduced-motion:reduce){.pop,.card,#bag .new{animation-duration:.01s}.pop{animation:none}}
+
+#quest{font-size:13px;line-height:1.2;margin-top:3px;color:#ffe08a}#quest.ok{color:#8fe0b0}#quest.ok::before{content:"✓ "}
+#dir{left:50%;top:50%;width:240px;height:240px;margin:-120px;opacity:0;transition:opacity .2s}#dir svg{width:100%;height:100%;display:block}
+#tut{left:50%;top:86px;transform:translateX(-50%);width:max-content;max-width:min(88vw,460px);padding:9px 16px;border-radius:10px;background:var(--cream);color:var(--ink);font-weight:700;text-align:center;box-shadow:0 4px 0 #0005}
+#load{text-align:center;width:min(70vw,320px)}#load .bar{margin-top:14px;height:12px}#load .bar i{transition:width .2s}
+.ver{font-size:13px;opacity:.75}.diag{font-size:13px;opacity:.75;overflow-wrap:anywhere}
+#ui.scene{align-items:end}.talk{justify-self:center;width:min(94vw,760px);margin:0 0 max(18px,4vh);display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:14px 18px;background:var(--cream);color:var(--ink);border:6px solid #8a5a33;border-radius:16px;cursor:pointer;box-shadow:0 12px 30px #0008;animation:cardin .22s ease-out}
+.talk img{width:112px;height:112px;border-radius:12px;background:#f6b420}.talk b{font:400 20px/1.1 "Paytone One";color:#a3231c}.talk p{margin:4px 0 8px;font-size:18px;line-height:1.3;min-height:2.6em}.talk .btns{justify-content:flex-end}.talk .quiet{background:#0001;color:var(--ink)}
+.stars{font-size:40px;line-height:1;color:#ffffff2e}.stars .on{color:#ffd34a}.stars i{font-style:normal}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-weight:700}.set input{grid-column:1/3;width:100%;height:30px;accent-color:var(--mus);touch-action:pan-x}
+.seg{display:grid;gap:4px;font-weight:700}.seg>div{display:flex;flex-wrap:wrap;gap:6px}.seg button{background:#ffffff1f;color:var(--cream);box-shadow:none;font-size:16px;padding:8px 14px;min-height:44px}.seg button[aria-pressed=true]{background:var(--mus);color:var(--ink)}
+.lefty #stick{left:auto;right:34px;transform-origin:right bottom}.lefty #touch button{transform-origin:left bottom}.lefty #tact{right:auto;left:28px}.lefty #trun{right:auto;left:130px}.lefty #tcro{right:auto;left:34px}
+@media(max-width:560px){#tut{top:222px}.talk{grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 12px}.talk img{width:72px;height:72px}.talk p{font-size:16px}}
+@media(max-height:460px){#tut{top:72px;font-size:15px;padding:6px 14px;max-width:44vw}.talk{padding:8px 14px;margin-bottom:10px}.talk img{width:88px;height:88px}.talk p{font-size:16px;min-height:0}.lefty #stick{right:28px}}
+@media(prefers-reduced-motion:reduce){.talk{animation:none}#qbar,#load .bar i{transition:none}}
+
+#ders{left:240px;top:12px;padding:6px 12px 7px;border-radius:10px;background:#0009;font-weight:700;line-height:1.2;font-size:15px;border-left:5px solid #8fe0b0}#ders.d{border-color:var(--mus)}#ders small{display:block;font-size:13px;font-weight:500}#ders small.bak{color:#ff9a7c;font-weight:700}#ders small.yaz{color:#8fe0b0;font-weight:700}
+#quiz{z-index:1;left:50%;bottom:78px;transform:translateX(-50%);width:min(92vw,470px);padding:10px 14px 12px;border-radius:12px;background:var(--cream);color:var(--ink);text-align:center;box-shadow:0 5px 0 #0005;font-size:18px}#quiz .bar{height:6px;margin:6px 0 9px;background:#0002}#quiz .o{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#quiz button{pointer-events:auto;font:700 16px/1.1 "Baloo 2";padding:8px 6px;min-height:48px}#quiz button.ok{background:#3f9a55;color:#fff;box-shadow:0 4px 0 #1f5a30}#quiz button.no{background:var(--red);color:#fff;box-shadow:0 4px 0 #861611}
+@media(max-width:560px){#ders{left:14px;top:220px;font-size:14px}#quiz{bottom:auto;top:138px}#quiz button{font-size:14px;padding:8px 2px}.soru #floors,.soru #ders{visibility:hidden}#tut{top:270px}}
+@media(max-height:460px){#ders{left:236px;font-size:14px}#quiz{bottom:66px;width:min(46vw,430px);font-size:16px;padding:7px 10px 10px}#quiz button{font-size:14px;min-height:44px;padding:6px 2px}}
+@media(max-height:460px) and (max-width:700px){#quiz{bottom:96px;width:50vw}#quiz button{font-size:13px}}

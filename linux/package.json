@@ -1,0 +1,7 @@
+{
+  "name": "steal-from-kantin",
+  "productName": "Steal from Kantin",
+  "version": "5.0.0",
+  "main": "main.js",
+  "private": true
+}
