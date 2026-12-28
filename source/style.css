@@ -90,3 +90,6 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 .uy{color:#ffc06a;font-weight:700}.uy:empty{display:none}.oda a{color:#ffd34a}.kod{font:400 52px/1 "Paytone One";letter-spacing:.14em;color:#ffd34a;user-select:text;-webkit-user-select:text}.kisi{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}.kisi i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 @media(max-width:560px){#blaf{top:108px}#laflar{top:156px}}
 @media(max-height:460px){#blaf{top:62px}#laflar{top:12px;right:124px;grid-template-columns:auto auto}.kod{font-size:40px}}
+
+/* akşam */
+.aksam #vig{background:radial-gradient(ellipse at 50% 45%,#2a1a3a26 30%,#0b1030b8 100%),#1a1f4a4d}

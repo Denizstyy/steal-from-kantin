@@ -1,7 +1,7 @@
 // Oyun dengesi ve grafik ayarlarının tek merkezi. Sayı değiştirmek için yalnızca bu dosyaya bak.
 window.SK = window.SK || {};
 SK.cfg = {
-  version: '8.0',
+  version: '8.1',
   test: /[?&]test\b/.test(location.search),   // yalnızca testlerde: SK.game açılır
 
   // plan: günün akışı, ['t' teneffüs | 'd' ders, saniye]; toplamı len olmalı
@@ -17,6 +17,8 @@ SK.cfg = {
   lesson: { questions: 3, pay: 10, answer: 10, grace: 14, truant: .38, watch: 4, away: 1.2, attend: .4, absent: .15, reach: 2.45 },
   // sabah: meal kahvaltının koşuya kattığı saniye, maxLate geç kalınca teneffüsten en çok düşülen saniye
   morning: { meal: 2, maxLate: 30 },
+  // aksam: doğru ödev cevabı ve uyarısız günün harçlığı (₺)
+  aksam: { odev: 5, harclik: 10 },
   // veli: phone telefondan gelişe kadar sn, wait odada bekleme, fine harçlık kesintisi (₺), believe inkâra inanma olasılığı
   veli: { phone: 6, walk: 2.4, wait: 40, fine: 20, fineLate: 50, gift: 15, believe: .5, absent: 2 },
   // firar: sokaktaki müdür yardımcısının hızı, şüphesi; hat şapkanın şüphe çarpanı

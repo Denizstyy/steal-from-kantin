@@ -1,3 +1,9 @@
+# V8.1: akşam evde
+
+- Günü başarıyla bitirince "Eve git" çıkar: akşam yemeği, üç soruluk ödev, babanla konuşma ve yatak. Doğru ödev cevabı 5₺, uyarısız gün 10₺ harçlık getirir. Yemek yiyip yatan ertesi gün daha uzun koşar. İstemeyen "Sıradaki" ile atlar.
+- Telefonda yön işaretleri artık düğmelerin altında kalmıyor, boş düğmede eski yazı kalmıyor.
+- İlk gün öğreticiyle gün mesajı üst üste binmiyor, ilk gün kartı kısaldı.
+
 # V8.0: arkadaşlarla oyna
 
 - Ana menüde "Arkadaşlarla oyna": biri oda kurar, 5 harflik kodu söyler, en çok 4 kişi aynı okulda oynar. Android, Linux ve bilgisayar sürümü birbirine bağlanabilir, herkeste aynı sürüm olmalı.

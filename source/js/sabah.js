@@ -2,7 +2,7 @@
 {
 const HM = SK.mahalle, { YER, EV, ROAD, YAN } = HM, T = (...a) => SK.T(...a), V3 = THREE.Vector3;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0];
-let C, on = false, serbest = false, t = 0, bagOn = false, fed = false, out = false, outT = 0, door = 0, ride = null, how = '', done = false, warnT = 0, light = 0, motorT = 0, birdT = 3, say = null, pets = 0, kizgin = false;
+let C, on = false, serbest = false, t = 0, bagOn = false, fed = false, out = false, outT = 0, door = 0, ride = null, how = '', done = false, warnT = 0, light = 0, motorT = 0, birdT = 3, say = null, pets = 0, kizgin = false, gece = null;
 let dyn = null, V = [], bus, sofor, dad, bagM, foodM, doorM, doorC, mom, dadC, dadIn, waiters = [], riders = [], ece, walkers = [], cat, lamps = [];
 const LANE = { // s: gidilen yol; araç merkezinin yeri ve yönü
   w: { at: s => [130 - s, ROAD.west, -Math.PI / 2], line: 72.6, end: 232, go: () => light < 12 },
@@ -53,13 +53,15 @@ function open() {
   const P = { ...C.P }; start('serbest'); Object.assign(C.P, P); on = false; serbest = true; out = done = true; SK.morning(true, [...V.map(v => v.c), doorC], true);
   dadC.visible = dadIn.visible = false; for (const w of waiters) w.visible = false; bus.s = 1; Object.assign(dad, { on: false, leave: true }); place(dad); place(bus);
 }
-function stop() { if (!on && !serbest) return; on = serbest = false; ride = null; C.P.ride = null; document.body.classList.remove('yolcu'); dyn.visible = false; SK.morning(false); for (const i of ['mark2', 'mark3']) document.getElementById(i).style.opacity = 0; }
+// akşam: evin içi, sokak boş; davranışı aksam.js verir
+function aksam(k) { start(0); gece = k; bagOn = true; dadIn.visible = false; for (const o of V) { o.on = false; place(o); } for (const w of [...waiters, ...walkers.map(q => q.m)]) w.visible = false; return { mom, dadC, foodM, soyle: talk }; }
+function stop() { if (gece) { gece = null; SK.aksam.bitir(); } if (!on && !serbest) return; on = serbest = false; ride = null; C.P.ride = null; document.body.classList.remove('yolcu'); dyn.visible = false; SK.morning(false); for (const i of ['mark2', 'mark3']) document.getElementById(i).style.opacity = 0; }
 
 /* ---------- yapılabilecekler ---------- */
 const near = (x, z, r) => Math.hypot(C.P.x - x, C.P.z - z) < r;
 const busDoor = () => [bus.x - 1.8, bus.z - 1.1], busHere = () => bus.on && bus.stop === 56 && bus.v === 0 && bus.s > 55;
 function target(test) { // test(x, y, z, yarıçap, üret)
-  if (ride) return ride.end ? { k: 'inis', t: .15, lab: 'İn', txt: T('İn'), fn: getOff } : null;
+  if (gece) return gece.target(test); if (ride) return ride.end ? { k: 'inis', t: .15, lab: 'İn', txt: T('İn'), fn: getOff } : null;
   if (!bagOn) test(bagM.position.x, 1, bagM.position.z, 2.3, () => ({ k: 'canta', t: .3, lab: 'Al', txt: T('Çantanı al'), fn: () => { bagOn = true; bagM.visible = false; C.S.grab(); C.msg(T('Çantan sırtında. Kahvaltı masada, kapı salonda.')); } }));
   if (!fed) test(foodM.position.x, .8, foodM.position.z, 2.2, () => ({ k: 'kahvalti', t: 1.1, lab: 'Ye', txt: T('Kahvaltı yap'), fn: () => { fed = true; foodM.visible = false; C.S.crunch(); C.msg(T('Karnın doydu. Bugün daha uzun koşabilirsin.')); } }));
   if (!door) test(EV.kapi, 1.15, EV.z1, 2.3, () => ({ k: 'kapi', t: .25, lab: 'Aç', txt: T('Kapıyı aç'), fn: () => { if (!bagOn) { C.S.no(); talk(mom, 'Çantanı unuttun! Odanda, masanın üstünde.', 4); return; } door = .01; C.S.door(); talk(mom, pick(['İyi dersler canım! Yola dikkat et.', 'Güle güle, montunu ilikle!']), 3.5); } }));
@@ -80,7 +82,7 @@ function seat(dr) { const o = ride.o, [a, b, c] = ride.seat, s = Math.sin(o.r), 
 
 /* ---------- akış ---------- */
 function tick(dt) { // true dönerse okula varıldı
-  const P = C.P; t += dt; light = (light + dt) % 22; warnT -= dt;
+  if (gece) { gece.tick(dt); if (say && (say.t -= dt) <= 0) say = null; return false; } const P = C.P; t += dt; light = (light + dt) % 22; warnT -= dt;
   for (const [r, y, k] of lamps) { const g = k === 'w' ? light < 12 : yaya(); r.color.set(g ? '#3a1512' : '#ff3b2a'); y.color.set(g ? '#3ce07a' : '#12331f'); }
   if (door && door < 1) { door = Math.min(1, door + dt * 2.2); doorM.rotation.y = door * 1.75; doorC.y1 = -1; }
   const was = out; out = out || P.z > 30.4; if (out && !was) C.msg(T('Servis durağa geliyor. Babanla da gidebilirsin, yürüyebilirsin de.'), 5); if (out) outT += dt;
@@ -110,17 +112,21 @@ function tick(dt) { // true dönerse okula varıldı
 }
 const minutes = () => 460 + t / 4; // 07.40'ta başlar, 1 dakika = 4 saniye
 function hud(proj, $) {
+  const M = (id, x, y, z, s, c) => { const e = $(id); e.lastElementChild.textContent = s; proj(e, x, y, z, c); }; if (gece) { gece.hud(M, $); return soz($); }
   const m = minutes(), late = m >= 500, saat = `${String(m / 60 | 0).padStart(2, '0')}.${String(m % 60 | 0).padStart(2, '0')}`; $('clock').textContent = saat; $('clock').className = m > 494 ? 'low' : ''; $('qbar').style.width = cl((m - 460) / 40 * 100, 0, 100) + '%';
   $('qtxt').textContent = ride ? T(ride.k === 'servis' ? 'Servistesin. Camdan bakabilirsin.' : 'Babanın arabasındasın.') : !bagOn ? T('Odandan çantanı al') : !out ? T('Kapıdan çık') : late ? T('Geç kaldın, acele et!') : T('Okula git: ders 08.20\'de');
   $('quest').textContent = !out && !fed ? T('İstersen kahvaltı yap') : out && !ride ? T(busHere() ? 'Servis durakta bekliyor' : bus.on && bus.stop === 56 ? 'Servis yolda' : bus.on || bus.s ? 'Servis gitti' : 'Servis birazdan gelir') : ''; $('quest').className = '';
-  const M = (id, x, y, z, s, c) => { const e = $(id); e.lastElementChild.textContent = s; proj(e, x, y, z, c); }, P = C.P, off = id => $(id).style.opacity = 0;
+  const P = C.P, off = id => $(id).style.opacity = 0;
   if (ride) { off('mark'); off('mark2'); off('mark3'); } else {
     if (!bagOn) M('mark', bagM.position.x, 1.45, bagM.position.z, T('Çantan'), true); else if (!out) M('mark', EV.kapi, 1.5, EV.z1, T('Kapı'), true); else M('mark', Math.max(0, P.x - 14), 1.6, 31.4 - (P.x < 14 ? 1 : 0), `${T('Okul')} ${Math.round(Math.hypot(P.x, P.z - 30))} m`, true);
     if (out && (bus.stop === 56) && P.x > 60) M('mark2', bus.on && bus.s > 45 ? bus.x : YER.durak, 3.2, 32.6, `${T('Servis')} ${Math.round(Math.hypot(P.x - YER.durak, P.z - 32))} m`); else off('mark2');
     if (out && dadC.visible && P.x > 60) M('mark3', dad.x, 1.9, dad.z, T('Babanın arabası')); else off('mark3');
   }
+  soz($);
+}
+function soz($) {
   const e = $('say'); if (say) { const n = { anne: mom, baba: dadC, sofor, ece }; let who = say.m === dadIn ? 'baba' : 'ece'; for (const k in n) if (n[k] === say.m) who = k; e.textContent = `${T(SK.data.names[who])}: ${say.text}`; e.style.transform = `translate(${innerWidth / 2}px,${innerHeight * (innerWidth < innerHeight ? .56 : .74)}px) translate(-50%,-50%)`; e.style.opacity = 1; } else e.style.opacity = 0;
 }
-SK.sabah = { init, start, open, trafik: dt => { tick(dt); }, stop, tick, target, hud, bounds: [-13, 118, 14, 43.6], get on() { return on; }, get fed() { return fed; }, get late() { return Math.max(0, t - 160); }, get how() { return how || 'yaya'; },
+SK.sabah = { init, start, aksam, open, trafik: dt => { tick(dt); }, stop, tick, target, hud, bounds: [-13, 118, 14, 43.6], get on() { return on; }, get fed() { return fed; }, get late() { return Math.max(0, t - 160); }, get how() { return how || 'yaya'; },
   get test() { return { t, bagOn, fed, out, door, ride, light, bus, dad, V, yaya: yaya(), busHere: busHere(), cat, walkers, pets, say }; }, zaman(v) { t = v; } };
 }

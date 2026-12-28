@@ -67,7 +67,7 @@ function tick(dt) {
 function marks(proj, $) {
   const P = K.P, W = [['simit', 'firin'], ['kola', 'bakkal'], ['defter', 'kirtasiye']].filter(([i]) => !alindi[i]), M = (id, x, z, s, c) => { const e = $(id); e.lastElementChild.textContent = s; proj(e, x, 2, z, c); };
   if (W.length) { const d = DUK[W[0][1]]; M('mark', Math.abs(P.x - d.x) > 14 ? P.x + 14 * Math.sign(d.x - P.x) : d.x, Math.abs(P.x - d.x) > 14 ? 38 : 43.5, `${T(d.n)} ${Math.round(Math.hypot(P.x - d.x, P.z - 43.5))} m`, true); } else $('mark').style.opacity = 0;
-  M('mark2', Math.max(DUVAR.x, P.x - 14), 30.6, `${T('Okula dön')} ${Math.round(Math.hypot(P.x - DUVAR.x, P.z - 30))} m`, !W.length);
+  M('mark2', Math.max(DUVAR.x, P.x - 14), 30.6, `${T('Okula dön')} ${Math.round(Math.hypot(P.x - DUVAR.x, P.z - 30))} m`, !W.length); { const a = $('mark').getBoundingClientRect(), e = $('mark2'), b = e.getBoundingClientRect(); if ($('mark').style.opacity > 0 && Math.abs(a.x + a.width / 2 - b.x - b.width / 2) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < 34) e.style.opacity = 0; }
   if (bub && !(g.sayT > 0)) { const e = $('say'); e.textContent = `${AD[bub.f.id]}: ${bub.text}`; e.style.transform = `translate(${innerWidth / 2}px,${innerHeight * (innerWidth < innerHeight ? .56 : .74)}px) translate(-50%,-50%)`; e.style.opacity = 1; }
 }
 SK.firar = { init, reset, open, close, back, wall, target, tick, marks, shop, buy, DUK, bounds: [-22.5, 118, 14, 43.6], get out() { return out; }, get kolla() { return kolla; }, set kolla(v) { kolla = v; }, get sapka() { return sapka; }, get guard() { return g; }, get friends() { return friends; }, get kez() { return kez; }, get alindi() { return alindi; }, DUVAR };

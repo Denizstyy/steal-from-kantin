@@ -5,7 +5,12 @@
 - Test: iki tarayıcı arası gerçek WebRTC, bütün eski testler geçti.
 - Denenmedi: gerçek internet üzerinden bağlantı, iki telefon.
 
+## Tur 2: V8.1
+- Bakıldı: 740x360 telefon ekranında 19 sahne. Bulunan: işaretler düğme altında kalıyor, çalma düğmesinde eski yazı, öğreticiyle mesaj üst üste, iki işaret üst üste. Hepsi düzeltildi.
+- Eklendi: okuldan sonra evde akşam.
+- Gerçek PeerJS sunucusunda iki tarayıcı oda kurup buluştu (1,3 sn).
+
 ## Sonraki turlar için fikirler
 - Odaya mağaza ekranı; brifing metnini kısaltmak; öğreticide yeni özellikler; küçük ekranda mesaj çakışmaları
-- Eve dönüş/akşam; okul saatlerini gerçek saate yakınlaştırmak (08.30 başlangıç); düşük telefonda çizim yükü
+- Okul saatlerini gerçek saate yakınlaştırmak (08.30 başlangıç); düşük telefonda çizim yükü
 - Birlikte sabah yolu; arkadaşı kurtarma

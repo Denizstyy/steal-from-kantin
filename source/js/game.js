@@ -30,7 +30,7 @@ ev(window, 'resize', size);
 /* ---------- durum ---------- */
 const P = { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, cr: 0, stam: 1, tired: false, h: 0, vh: 0, air: false, jq: 0, hidden: null, step: 0, bob: 0, reach: 0 };
 let st = 'load', bag = [], earned = 0, time = 0, strikes = 0, held = 0, target = null, guards = [], studs = [], spots = [], restock = 0, chaseN = 0, bankedAll = 0, belled = false, t0 = 0, warned = false, questPay = 0, view = D.view.bahce, nf = 0, slow = 0;
-let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0, fed = false, wary = 0, veliWhy = '';
+let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0, fed = false, dinc = false, wary = 0, veliWhy = '';
 const key = {}, inp = { mx: 0, mz: 0, act: false, run: false, cro: false };
 const icons = {}; let W = P; // W: görevlinin o an baktığı oyuncu; tek kişilikte hep P
 const L = 8; // lise zemini
@@ -215,7 +215,7 @@ function quizOn(b) { $('quiz').hidden = !b; document.body.classList.toggle('soru
 let msgT = 0, curMode = ''; function msg(t, s = 2.4) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = s; }
 function hudBag() { const c = CAP[save.bag], b = $('bag'); b.textContent = ''; for (let i = 0; i < c; i++) { const d = document.createElement('div'); if (bag[i]) { d.className = 'f ' + SK.items[bag[i]].cls; const im = new Image(); im.src = icons[bag[i]]; im.alt = T(SK.items[bag[i]].name); d.append(im); } b.append(d); } setHand(); }
 function hudTop() {
-  if (M.on) { $('day').textContent = dayName(gun()); return; }
+  if (M.on) { $('day').textContent = dayName(SK.aksam.on ? SK.aksam.gun : gun()); return; }
   const q = quota(gun()); $('day').textContent = dayName(gun()); $('qbar').style.width = Math.min(100, earned / q * 100) + '%'; $('qtxt').textContent = earned >= q ? T('{0}₺ · Hedef tamam!', earned) : T('Hedef: {0} / {1}₺', earned, q);
   $('quest').textContent = Q.text(); $('quest').className = Q.done ? 'ok' : '';
   $('strikes').innerHTML = Array.from({ length: SINIR() }, (_, i) => `<i class="${i < strikes ? 'x' : ''}">X</i>`).join('');
@@ -338,7 +338,7 @@ function updPlayer(dt) {
 }
 function updAct(dt) {
   const t = findTarget(); if (!same(t, target)) { held = 0; } const old = target; target = t; if (old && old.s && old.s.m && (!t || t.s !== old.s)) old.s.m.scale.setScalar(old.s.item === 'altin' ? 1.4 : 1.25);
-  const p = $('prompt'); if (!t) { p.style.display = 'none'; $('tact').className = 'dim'; held = 0; return; }
+  const p = $('prompt'); if (!t) { p.style.display = 'none'; $('tact').className = 'dim'; $('tact').textContent = T('Al'); held = 0; return; }
   p.style.display = P.seat && les && (les.cur || qLock > 0) && t.k === 'stand' ? 'none' : 'block'; p.className = t.cls || ''; const pre = document.body.classList.contains('touch') ? '' : 'E  '; $('ptxt').textContent = pre + t.txt; $('tact').className = ''; $('tact').textContent = T(t.lab || { item: 'Çal', bank: 'Koy', exit: 'Çık', hide: P.hidden ? 'Çık' : 'Saklan', seat: 'Otur', stand: 'Kalk' }[t.k]);
   if (t.s && t.s.m) t.s.m.scale.setScalar((t.s.item === 'altin' ? 1.4 : 1.25) * (1.12 + Math.sin(t0 * 7) * .06));
   if (key.KeyE || inp.act || key.Mouse) { if (held === 0 && t.k === 'item') S.rustle(); held += dt; if (held >= t.t) doAct(t); } else held = 0;
@@ -347,7 +347,7 @@ function updAct(dt) {
 
 /* ---------- işaretler ---------- */
 const v = new V3(); let mk = { x: 0, y: 1.5, z: 0 }, mkT = 0, mkGoal = null;
-function proj(el, x, y, z, clampIt) { v.set(x, y, z).project(cam); let X = v.x, Y = v.y; const back = v.z > 1; if (back) { X = -X; Y = -.75; } if (!clampIt && (back || Math.abs(X) > 1.1 || Math.abs(Y) > 1.1)) { el.style.opacity = 0; return; } if (clampIt) { X = clamp(X, -.88, .88); if (back) X = X < 0 ? -.88 : .88; Y = clamp(Y, -.45, .6); } el.style.transform = `translate(${(X + 1) / 2 * innerWidth}px,${(1 - Y) / 2 * innerHeight}px) translate(-50%,-50%)`; el.style.opacity = 1; }
+function proj(el, x, y, z, clampIt) { v.set(x, y, z).project(cam); let X = v.x, Y = v.y; const back = v.z > 1; if (back) { X = -X; Y = -.75; } if (!clampIt && (back || Math.abs(X) > 1.1 || Math.abs(Y) > 1.1)) { el.style.opacity = 0; return; } if (clampIt) { const s = isTouch() && innerWidth > innerHeight ? .44 : .88; if (back) X = X < 0 ? -s : s; X = clamp(X, -s, s); Y = clamp(Y, -.45, .6); } el.style.transform = `translate(${(X + 1) / 2 * innerWidth}px,${(1 - Y) / 2 * innerHeight}px) translate(-50%,-50%)`; el.style.opacity = 1; }
 function marks(dt) {
   const full = bag.length >= CAP[save.bag] || bag.length && (chaseN || P.y < 7 || earned + bagVal() >= quota(gun()) && !(gun() === 4 && !bag.includes('altin') && earned < quota(4))), q = earned >= quota(gun());
   if (FR.out) { mkGoal = null; return FR.marks(proj, $); }
@@ -393,26 +393,33 @@ function morning() {
   msg(save.tut ? T('Günaydın! {0} sabahı.', dayName(gun())) : T(isTouch() ? 'Günaydın! Çubukla yürü, ekranı kaydırarak bak, düğmeyi basılı tut.' : 'Günaydın! WASD ile yürü, fareyle bak, E\'yi basılı tut.'), 5);
 }
 function leaveMorning() { M.stop(); document.body.classList.remove('sabah'); }
-function arrive() { const f = M.fed, late = M.late, yaw = P.yaw; startDay(); fed = f; P.x = clamp(P.x, -1.6, 1.6); if (Math.abs(angd(yaw, 0)) < 1.2) P.yaw = yaw; if (late > 0) { time = Math.min(C.morning.maxLate, late); msg(T('Geç kaldın! Teneffüsün kısaldı.'), 3.5); } }
+function arrive() { const f = M.fed, late = M.late, yaw = P.yaw; startDay(); fed = fed || f; P.x = clamp(P.x, -1.6, 1.6); if (Math.abs(angd(yaw, 0)) < 1.2) P.yaw = yaw; if (late > 0) { time = Math.min(C.morning.maxLate, late); msg(T('Geç kaldın! Teneffüsün kısaldı.'), 3.5); } }
+// akşam: başarılı günden sonra ev; yatınca sıradaki gün gelir
+function evde(gun) {
+  SK.sys.clearTimers(); hide(); bag = []; held = 0; msgT = 0; $('msg').style.opacity = 0; $('fade').style.opacity = 0; setHand(); toLobby();
+  SK.aksam.basla({ G, S, P, msg, menu() { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, don: resume, para(n) { save.money += n; store(); }, uyu(yedi) { S.door(); fade(() => { dinc = yedi; leaveMorning(); enter(); if (yedi) msg(T('İyi uyudun: bugün daha uzun koşarsın.'), 4); }); } }, gun);
+  document.body.classList.add('sabah'); hudTop(); st = 'play'; curMode = ''; A.mode('calm'); lock();
+}
 const enter = () => SK.story.play(G, gun(), 'in', brief);
 function sceneView(name) { st = 'scene'; view = D.view[name]; A.mode('calm'); unlock(); const g = guards[0]; if (name === 'kantin' && g) Object.assign(g, { x: .3, y: L, z: 8.6, i: 0, r: Math.PI, wait: 1e9, path: null }); }
 function brief() {
   st = 'title'; view = D.view.bahce; const e = Q.event(gun()), q = Q.def(gun());
-  show(`<div class="card"><h2>${dayName(gun())}</h2>${e ? `<p class="money">${T(e.name)}</p>` : ''}<p>${T('Zil çalmadan dolabına {0}₺ değerinde eşya koy. Üç kez yakalanırsan gün yanar.', `<b class="money">${quota(gun())}</b>`)}</p><p>${T(D.tips[gun()] || D.tipExtra)}</p><p><b>${T('Yan görev')}:</b> ${T(q.txt)} (+${q.pay}₺)</p><p>${T('İstersen bahçe duvarından kaçıp arkadaşlarınla çarşıya git. İkinci uyarıda velin okula çağrılır.')}</p>${shop()}<div class="btns"><button id="go" class="red">${T('Evden çık')}</button><button id="direct">${T('Doğrudan okula')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`); bindShop(brief); on('go', morning); on('direct', () => startDay()); on('bk', title);
+  show(`<div class="card"><h2>${dayName(gun())}</h2>${e ? `<p class="money">${T(e.name)}</p>` : ''}<p>${T('Zil çalmadan dolabına {0}₺ değerinde eşya koy. Üç kez yakalanırsan gün yanar.', `<b class="money">${quota(gun())}</b>`)}</p><p>${T(D.tips[gun()] || D.tipExtra)}</p><p><b>${T('Yan görev')}:</b> ${T(q.txt)} (+${q.pay}₺)</p>${save.day ? `<p>${T('İstersen bahçe duvarından kaçıp arkadaşlarınla çarşıya git. İkinci uyarıda velin okula çağrılır.')}</p>` : ''}${shop()}<div class="btns"><button id="go" class="red">${T('Evden çık')}</button><button id="direct">${T('Doğrudan okula')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`); bindShop(brief); on('go', morning); on('direct', () => startDay()); on('bk', title);
 }
 const UPT = { bag: l => l < C.up.bag.length ? T('{0} yerine {1} eşya', CAP[l], CAP[l + 1]) : T('En büyük çanta'), shoe: () => T('Daha az ses, hızlı eğilme'), stam: () => T('Daha uzun koş, çabuk dinlen'), pass: l => l ? T('Hazır: 1 yakalanmayı affettirir') : T('1 yakalanmayı affettirir') };
 function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}</div><div class="shop">${D.upgrades.map(([k, n]) => { const p = C.up[k][save[k]]; return `<div><b>${T(n)}</b><small>${UPT[k](save[k])}</small><button id="u-${k}" ${p === undefined || save.money < p ? 'disabled' : ''}>${p === undefined ? T('Tamam') : p + '₺'}</button></div>`; }).join('')}</div>`; }
 function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
-function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
+function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = dinc; dinc = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); if (save.tut || TK.on) msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
 let sonKart = null;
 function endDay(ok, why, n = 1) {
   const mis = TK.misafir, hedef = quota(gun()); if (TK.on) { X.stop(cam); $('hud').style.opacity = 1; $('fade').style.opacity = 0; lunge = null; if (!mis) TK.son(ok && earned >= hedef, n); }
   FR.close(); st = 'end'; unlock(); SK.tut.stop(); $('hurt').style.opacity = 0; A.mode('off'); ok = ok && (mis || earned >= hedef); const was = gun(); if (ok) { S.win(); if (!strikes && !warned) quest('clean'); }
   les = null; per = O.at(0); O.board(SK.board, null); quizOn(false); P.seat = false; ghost.visible = false; const note = askedAll || absent ? `<p><b>${T('Karne')}:</b> ${T('{0}/{1} doğru cevap', right, askedAll)}${absent ? ' · ' + T('{0} derste yok yazıldın', absent) : ''}</p>` : '';
+  const aksam = { day: was, uyari: strikes > 0 || warned, veli: !!save.veli && VL.state !== '' };
   const vnote = save.veli && ['git', 'bitti'].includes(VL.state) ? `<p>${T('Velin bugün okula çağrıldı. Evde konuşulacak...')}</p>` : ''; VL.reset(); const stars = ok ? 1 + (strikes || warned ? 0 : 1) + (Q.done ? 1 : 0) : 0, qt = Q.text(), qd = Q.done, qp = questPay; if (ok && !mis) { save.day++; if (was === 4) save.done = true; store(); } const ortak = TK.oda; if (ortak) TK.macBitti();
   const draw = () => {
-    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T('Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T('Beş günü atlattın, kantin kurtuldu. İstersen ek mesaiyle devam et.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, hedef)}`}</p>${ortak ? TK.kisiler() : ''}<p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}<div class="btns">${mis ? `<p>${T('Kurucunun başlatması bekleniyor…')}</p>` : `<button id="go" class="red">${ok ? T('Sıradaki: {0}', dayName(gun())) : T('Tekrar dene')}</button>`}<button id="bk" class="quiet">${ortak ? T('Odadan çık') : T('Ana menü')}</button></div></div>`);
-    bindShop(draw); on('go', ortak ? TK.basla : enter); on('bk', title);
+    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T('Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T('Beş günü atlattın, kantin kurtuldu. İstersen ek mesaiyle devam et.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, hedef)}`}</p>${ortak ? TK.kisiler() : ''}<p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}<div class="btns">${mis ? `<p>${T('Kurucunun başlatması bekleniyor…')}</p>` : `${ok && !ortak ? `<button id="eve" class="red">${T('Eve git')}</button>` : ''}<button id="go" ${ok && !ortak ? '' : 'class="red"'}>${ok ? T('Sıradaki: {0}', dayName(gun())) : T('Tekrar dene')}</button>`}<button id="bk" class="quiet">${ortak ? T('Odadan çık') : T('Ana menü')}</button></div></div>`);
+    bindShop(draw); on('eve', () => evde(aksam)); on('go', ortak ? TK.basla : enter); on('bk', title);
   }; sonKart = draw; if (ok && !ortak) SK.story.play(G, was, 'out', draw); else draw();
 }
 function pause() {
