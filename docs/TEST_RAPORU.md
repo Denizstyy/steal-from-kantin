@@ -1,12 +1,13 @@
-# Test raporu: V5.0, 28 Aralık 2026
+# Test raporu: V5.1, 28 Aralık 2026
 
 ## Sonuç
-Otomatik testlerin hepsi geçti (176 denetim). **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
+Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
 
 ## Tarayıcıda geçenler (Chromium, ekransız, yazılımla çizim)
 | Dosya | Neyi sınar |
 |---|---|
 | `okul.js` | Ders programı, soruların sağlamlığı, 14 yere yürünebilmesi, odalardaki her eşyaya erişim, oturma, soru ve cevap, öğretmen dönükken ve bakarken çalma, yoklama, karne, bütün jumpscare'ler ve kapatma ayarı |
+| `zipla.js` | Zıplama yüksekliği, masaya ve tezgâha çıkma, merdiven, 160 rastgele koşuda dışarı çıkmama ve sıkışmama, görevlinin masadakini yakalaması |
 | `birim.js` | Eşya değerleri, hedefler, eski kaydı taşıma, bozuk kayıt, kapalı ve dolu depolama, WebGL yokluğu, eksik dosya, adil stok |
 | `oyun.js` | Hikâye, öğretici, çalma, Altın Tost, dolap, saklanma, yakalanma, mağaza, duraklatma, zil, gün geçişi |
 | `npc.js` | Görüş, kovalama, atlatma, devriye, duvardan geçmeme |

@@ -73,3 +73,6 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 @media(max-width:560px){#ders{left:14px;top:220px;font-size:14px}#quiz{bottom:auto;top:138px}#quiz button{font-size:14px;padding:8px 2px}.soru #floors,.soru #ders{visibility:hidden}#tut{top:270px}}
 @media(max-height:460px){#ders{left:236px;font-size:14px}#quiz{bottom:66px;width:min(46vw,430px);font-size:16px;padding:7px 10px 10px}#quiz button{font-size:14px;min-height:44px;padding:6px 2px}}
 @media(max-height:460px) and (max-width:700px){#quiz{bottom:96px;width:50vw}#quiz button{font-size:13px}}
+
+#tjmp{right:128px;bottom:130px;width:60px;height:60px;font-size:14px!important}.soru #tjmp{visibility:hidden}.lefty #tjmp{right:auto;left:128px}
+@media(max-width:560px){#tjmp{bottom:178px}}@media(max-height:460px){#tjmp{bottom:102px}}

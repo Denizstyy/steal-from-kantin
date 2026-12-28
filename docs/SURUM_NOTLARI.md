@@ -1,3 +1,9 @@
+# V5.1: zıplama
+
+- Boşluk tuşu veya "Zıpla" düğmesiyle zıplanır. Masalara, banklara, sıralara ve kantin tezgâhına çıkılabilir.
+- Zıplamak biraz enerji harcar, sert iniş ses çıkarır; yakındaki görevli duyar.
+- Mobilyanın üstünde olmak kurtarmaz: görevli oradan da yakalar.
+
 # V5.0: okul hayatı (V4'ten sonra)
 
 **Yeni**

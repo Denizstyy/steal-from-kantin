@@ -705,6 +705,14 @@ function collide(p, r, hgt = 1.6) { // p yerinde düzeltilir
     else { const a = [p.x - c.x0, c.x1 - p.x, p.z - c.z0, c.z1 - p.z], m = a.indexOf(Math.min(...a)); if (m === 0) p.x = c.x0 - r; else if (m === 1) p.x = c.x1 + r; else if (m === 2) p.z = c.z0 - r; else p.z = c.z1 + r; }
   }
 }
+// Zıplama için: ayak altındaki en yüksek mobilya üstü ve başın üstündeki boşluk (kat zeminine göre)
+function hop(x, z, y, h, r) {
+  let top = 0, max = 2.1; for (const c of colliders) {
+    if (x < c.x0 - r || x > c.x1 + r || z < c.z0 - r || z > c.z1 + r) continue; const a = c.y1 - y, b = c.y0 - y;
+    if (a > .35 && a <= h && a > top && b < h) top = a; if (b > 1.7 && b - 1.75 < max) max = b - 1.75;
+  }
+  return { top, max: Math.max(top, max) };
+}
 function losT(ax, ay, az, bx, by, bz) { // ilk engele kadar 0..1
   const dx = bx - ax, dy = by - ay, dz = bz - az; let T = 1;
   for (const c of colliders) {
@@ -771,5 +779,5 @@ function clear(i, j) {
   for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; for (const o of [-.12, .12]) for (const q of [-.12, .12]) if (!nav[cid(f, Math.floor((x + o - X0) / CS), Math.floor((z + q - Z0) / CS))]) return false; }
   return true;
 }
-Object.assign(SK, { H, BAND, root, floorsG, outG, colliders, props, seats, hides, build() { build(); finish(); }, groundY, layerOf, collide, losT, path, cellAt, canvasTex, nav });
+Object.assign(SK, { H, BAND, root, floorsG, outG, colliders, props, seats, hides, build() { build(); finish(); }, groundY, hop, layerOf, collide, losT, path, cellAt, canvasTex, nav });
 }
