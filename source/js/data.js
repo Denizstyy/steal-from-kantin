@@ -38,7 +38,7 @@ SK.data = {
   tipExtra: 'Görevliler her gün biraz daha dikkatli.',
 
   // Hikâye: her gün başında (in) ve başarıyla bitince (out). [konuşan, metin]
-  view: { bahce: [-3.5, 1.75, 27.6, .06, .13], lobi: [1, 1.6, 9.6, .3, -.03], kantin: [.3, 9.62, 6.15, Math.PI, -.02] },
+  view: { bahce: [-3.5, 1.75, 27.6, .06, .13], lobi: [1, 1.6, 9.6, .3, -.03], kantin: [.3, 9.62, 6.15, Math.PI, -.02], mudur: [-16.5, 1.65, -3.7, -.36, -.08] },
   story: [
     { in: ['bahce', [['ece', 'Yeni öğrenci sensin demek! Ben Ece, 10-B.'], ['ece', 'Kantinci Rıza Usta her akşam kepengi indirip gizli gizli bir şey pişiriyor. Kimse ne olduğunu bilmiyor.'], ['ece', 'Tezgâhtan birkaç şey aşırıp lobideki kırmızı dolaba koy. Belki bir ipucu çıkar.'], ['ece', 'Zil çalınca 10-B\'ye gel, yan sıram boş. Öğretmen tahtaya dönünce sınıfta da neler aşırılır neler...']]],
       out: ['lobi', [['ece', 'Tostun kâğıdında bir not var: "ALTIN TOST. Cuma. Kimse bilmesin."'], ['ece', 'Altın Tost da ne ki? Yarın devam edelim.']]] },
@@ -62,7 +62,7 @@ SK.data = {
   ],
   extraQuests: [
     { txt: 'Derste 2 soruyu doğru bil', ev: 'right', n: 2, pay: 60 }, { txt: 'Ders sırasında 2 eşya aşır', ev: 'lesson', n: 2, pay: 90 },
-    { txt: 'Dolaba 2 döner koy', ev: 'bank', item: 'doner', n: 2, pay: 90 }, { txt: 'Eğilerek 5 eşya çal', ev: 'sneak', n: 5, pay: 70 },
+    { txt: 'Dolaba 2 döner koy', ev: 'bank', item: 'doner', n: 2, pay: 90 }, { txt: 'Eğilerek 5 eşya çal', ev: 'sneak', n: 5, pay: 70 }, { txt: 'Okuldan kaçıp arkadaşlarına ısmarla', ev: 'ismarla', n: 1, pay: 110 },
     { txt: 'Dolaba 3 kola koy', ev: 'bank', item: 'kola', n: 3, pay: 70 }, { txt: 'Günü hiç uyarı almadan bitir', ev: 'clean', n: 1, pay: 120 }
   ],
 

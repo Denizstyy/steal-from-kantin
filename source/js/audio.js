@@ -18,6 +18,7 @@ function music() {
 }
 const N = () => ac ? ac.currentTime + .01 : 0;
 const sfx = {
+  phone: () => { const t = N(); for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) tone(i % 2 ? 1040 : 830, t + j * .9 + i * .055, .05, 'square', .08); },
   horn: () => { const t = N(); for (const d of [0, .22]) { tone(392, t + d, .16, 'square', .07); tone(494, t + d, .16, 'square', .07); } }, motor: (k, v = 0) => { const t = N(); tone(46 + v * 5, t, .24, 'sawtooth', .07 * k, 48 + v * 5); noise(t, .22, 160 + v * 30, .16 * k, 'lowpass'); },
   bird: () => { const t = N(), b = 2400 + Math.random() * 1400; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(b, t + i * .13, .09, 'sine', .035, b * (1.15 + Math.random() * .3)); }, purr: () => { const t = N(); tone(620, t, .3, 'triangle', .1, 440); for (let i = 0; i < 9; i++) noise(t + .3 + i * .07, .05, 120, .3, 'lowpass'); },
   crunch: () => { const t = N(); for (let i = 0; i < 4; i++) noise(t + i * .14, .07, 1700 + i * 250, .2); }, alarm: () => { const t = N(); for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) tone(1320, t + j * .55 + i * .12, .07, 'square', .07); },

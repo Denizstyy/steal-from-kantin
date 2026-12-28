@@ -30,6 +30,6 @@ const { open, ok, exit, day, tick, at, snap } = require('./lib');
   await ev(() => { Object.assign(SK.game.save, { money: 300, day: 0, bag: 0 }); SK.game.title(); }); await p.click('#go'); await p.click('#u-bag'); ok('çanta alındı', await ev(() => SK.game.save.bag === 1 && SK.game.save.money === 220)); await p.click('#direct'); ok('6 göz', await ev(() => document.querySelectorAll('#bag div').length === 6));
   await p.keyboard.press('p'); const t0 = await ev(() => SK.game.time); ok('duraklat', await ev(() => SK.game.st === 'pause')); await p.click('#go'); ok('devam, süre atlamadı', await ev(() => SK.game.st === 'play') && await ev(() => SK.game.time) - t0 < .1);
   await ev(() => window.kantinPause()); ok('uygulama arkaya geçince duruyor', await ev(() => SK.game.st === 'pause')); await ev(() => window.kantinBack()); await ev(() => { if (SK.game.st === 'title') SK.game.startDay(); });
-  await ev(() => { for (let i = 0; i < 11900 && SK.game.st === 'play'; i++) SK.game.tick(1 / 30); }); ok('zil günü bitirir', await ev(() => SK.game.st === 'end'));
+  await ev(() => { SK.cfg.veli.absent = 99; for (let i = 0; i < 11900 && SK.game.st === 'play'; i++) SK.game.tick(1 / 30); }); ok('zil günü bitirir', await ev(() => SK.game.st === 'end'));
   await p.reload(); await p.waitForFunction(() => window.SK && SK.game && SK.game.st === 'title'); ok('kayıt yeniden açılışta duruyor', await ev(() => SK.game.save.bag === 1)); ok('sayfa hatası yok', !errs.length, errs.join('\n')); await close(); exit();
 })();

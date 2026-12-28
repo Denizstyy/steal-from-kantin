@@ -16,6 +16,8 @@
 | `school.js` | Ders programı, soru seçimi, tahtaya yazı |
 | `mahalle.js` | Ev, sokak, dükkânlar, park, araç modelleri. Koordinatlar okulla ortak; yalnız sabah çizilir |
 | `sabah.js` | Evden okula: çanta, kahvaltı, servis, araba, trafik, saat. Bitince `game.js` içindeki `arrive` okul gününü başlatır |
+| `veli.js` | Velinin çağrılması, gelişi, müdür odası görüşmesi |
+| `firar.js` | Okuldan kaçış, arkadaşlar, dükkânlar, sokaktaki müdür yardımcısı. Trafik için `sabah.js` kullanılır |
 | `scare.js` | Jumpscare gösterimi, günlük sınır ve bekleme |
 | `game.js` | Oyun döngüsü, oyuncu, görevliler, arayüz, girdiler |
 

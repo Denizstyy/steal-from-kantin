@@ -405,6 +405,8 @@ function bahce() {
   for (let x = -2; x < 2; x += .25) box('g', x, .1, 29.98, x + .05, 2.3, 30.03, ANT); box('g', -2.1, 1.2, 29.96, 2.1, 1.28, 30.05, ANT); panel('o', 0, 3.25, 30.27, 4.6, .55, 's', txt('KANTİN KOLEJİ', KIR, '#fff', 'Paytone One', .8), 128);
   for (const [x, z, k] of [[-20.5, 14.5, 1], [-20.8, 21.5, 1.15], [-20.3, 27, .95], [-13, 27.8, 1]]) { tree(x, z, k); box('o', x - .7, 0, z - .7, x + .7, .3, z + .7, LGR, { skip: 'b' }); solid(x - .7, 0, z - .7, x + .7, 2, z + .7); }
   for (const x of [-16.5, -9.5]) { box('o', x - .9, .42, 27.6, x + .9, .48, 28, WOOD); for (const s of [-.75, .65]) box('o', x + s, 0, 27.65, x + s + .1, .42, 27.95, DARK); solid(x - .9, 0, 27.6, x + .9, .5, 28); }
+  // kaçış noktası: duvarın iki yanında kasalar
+  for (const [x, z, h] of [[-18.8, 29.5, .5], [-18.05, 29.5, .9], [-18.8, 30.55, .5], [-18.05, 30.55, .9]]) { box('o', x - .34, 0, z - .3, x + .34, h, z + .3, '#b98a55', { solid: 1, skip: 'b' }); for (let y = .12; y < h; y += .2) box('o', x - .35, y, z - .31, x + .35, y + .03, z + .31, '#8a6236'); }
   // güneşin gölgeleri
   const D = [.03, .04, .09], fg = (a, b, y1, h, z, al) => fxq('o', 'dark', [[a, y1, z], [b, y1, z], [b, y1 - h, z], [a, y1 - h, z]], D, [al, al, 0, 0]);
   fg(-24.4, -5.6, 12.1, 1.5, zf2 + .115, .5); fg(4.4, WX, 12.1, 1.5, zf2 + .115, .5); fg(-5.6, -2.5, 12.1, 1.2, 11.13, .42); fg(2.5, 4.4, 12.1, 1.2, 11.21, .42); fg(-2.5, 2.5, 12.1, 1.5, zf2 + .115, .5); fg(-5.6, 4.4, 3.25, 1.1, 11.22, .3);
@@ -723,7 +725,7 @@ function hop(x, z, y, h, r) {
 }
 function losT(ax, ay, az, bx, by, bz) { // ilk engele kadar 0..1
   const dx = bx - ax, dy = by - ay, dz = bz - az; let T = 1;
-  for (const c of colliders) {
+  for (const c of act) {
     let a = 0, b = T;
     for (const [o, d, l, h] of [[ax, dx, c.x0, c.x1], [ay, dy, c.y0, c.y1], [az, dz, c.z0, c.z1]]) {
       if (Math.abs(d) < 1e-7) { if (o < l || o > h) { a = 2; break; } } else { let p = (l - o) / d, q = (h - o) / d; if (p > q) { const t = p; p = q; q = t; } if (p > a) a = p; if (q < b) b = q; if (a > b) break; }
@@ -789,5 +791,5 @@ function clear(i, j) {
 }
 Object.assign(SK, { H, BAND, root, floorsG, outG, mornG, colliders, props, seats, hides,
   // sabah açıkken mahallenin çarpışmaları geçerlidir, okul kapısı açıktır
-  morning(b, extra) { morn = b; mornG.visible = b; gateG.visible = !b; act = b ? mcol.concat(extra || [], colliders.filter(c => c.z1 > 29 && c !== gateC)) : colliders; if (!b) { SK.sky.position.set(0, 0, 0); SK.sky.updateMatrix(); } }, build() { build(); finish(); }, groundY, hop, layerOf, collide, losT, path, cellAt, canvasTex, nav });
+  morning(b, extra, kapali) { morn = b; mornG.visible = b; gateG.visible = !b || !!kapali; act = b ? mcol.concat(extra || [], colliders.filter(c => c.z1 > 29 && (kapali || c !== gateC))) : colliders; if (!b) { SK.sky.position.set(0, 0, 0); SK.sky.updateMatrix(); } }, build() { build(); finish(); }, groundY, hop, layerOf, collide, losT, path, cellAt, canvasTex, nav });
 }

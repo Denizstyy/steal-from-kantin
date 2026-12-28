@@ -80,3 +80,4 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 .sabah #floors,.sabah #strikes,.sabah #bag,.sabah #ders{display:none}#mark2 i{background:#f6b420}#mark3 i{background:#7fc4e8}#mark2,#mark3{opacity:0}
 .yolcu #stick,.yolcu #trun,.yolcu #tjmp,.yolcu #tcro,.yolcu #tact.dim,.yolcu #cross{visibility:hidden}.sabah #say::after{display:none}@media(max-height:460px){.sabah #msg{top:36%}}
 .sabah #say{max-width:min(86vw,440px)}
+.talk.sec{cursor:default}.sec .btns{flex-direction:column;align-items:stretch;margin-top:8px;gap:8px}.sec .btns button{font-size:17px;min-height:44px;padding:8px 14px}.carsi{grid-template-columns:minmax(0,1fr)}

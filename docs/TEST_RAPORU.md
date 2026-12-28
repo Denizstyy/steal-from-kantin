@@ -1,4 +1,4 @@
-# Test raporu: V6.0, 28 Aralık 2026
+# Test raporu: V7.0, 28 Aralık 2026
 
 ## Sonuç
 Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
@@ -7,6 +7,7 @@ Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telef
 | Dosya | Neyi sınar |
 |---|---|
 | `okul.js` | Ders programı, soruların sağlamlığı, 14 yere yürünebilmesi, odalardaki her eşyaya erişim, oturma, soru ve cevap, öğretmen dönükken ve bakarken çalma, yoklama, karne, bütün jumpscare'ler ve kapatma ayarı |
+| `kacis.js` | Velinin çağrılması ve üç cevabın sonucu, kaçış, dönüş, arkadaşlar, dükkânlar, sokakta yakalanma, sınırlar, İngilizce |
 | `sabah.js` | Evden çıkış, çantasız çıkamama, kahvaltı, servis, araba, yürüme, geç kalma, trafiğin çarpmaması, sınırlar, atlama, İngilizce |
 | `zipla.js` | Zıplama yüksekliği, masaya ve tezgâha çıkma, merdiven, 160 rastgele koşuda dışarı çıkmama ve sıkışmama, görevlinin masadakini yakalaması |
 | `birim.js` | Eşya değerleri, hedefler, eski kaydı taşıma, bozuk kayıt, kapalı ve dolu depolama, WebGL yokluğu, eksik dosya, adil stok |

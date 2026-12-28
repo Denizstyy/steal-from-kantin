@@ -1,7 +1,7 @@
 // Oyun: kontrol, hırsızlık, görevliler, günler, arayüz.
 {
 const $ = i => document.getElementById(i), A = SK.audio, S = A.sfx, V3 = THREE.Vector3;
-const C = SK.cfg, D = SK.data, T = SK.T, Q = SK.quests, O = SK.school, X = SK.scare, M = SK.sabah, { later, on: ev } = SK.sys, DAYLEN = C.day.len;
+const C = SK.cfg, D = SK.data, T = SK.T, Q = SK.quests, O = SK.school, X = SK.scare, M = SK.sabah, VL = SK.veli, FR = SK.firar, { later, on: ev } = SK.sys, DAYLEN = C.day.len;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const angd = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -29,7 +29,7 @@ ev(window, 'resize', size);
 /* ---------- durum ---------- */
 const P = { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, cr: 0, stam: 1, tired: false, h: 0, vh: 0, air: false, jq: 0, hidden: null, step: 0, bob: 0, reach: 0 };
 let st = 'load', bag = [], earned = 0, time = 0, strikes = 0, held = 0, target = null, guards = [], studs = [], spots = [], restock = 0, chaseN = 0, bankedAll = 0, belled = false, t0 = 0, warned = false, questPay = 0, view = D.view.bahce, nf = 0, slow = 0;
-let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0, fed = false;
+let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0, fed = false, wary = 0, veliWhy = '';
 const key = {}, inp = { mx: 0, mz: 0, act: false, run: false, cro: false };
 const icons = {};
 const L = 8; // lise zemini
@@ -94,7 +94,7 @@ function updTeacher(g, dt) {
   if (g.sus >= 1) return caught(g);
   if (g.want !== undefined) g.r += angd(g.want, g.r) * Math.min(1, dt * 5); g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, mode);
 }
-const dayK = () => (save.day ? C.guard.dayBase + Math.min(C.guard.dayMax, save.day * C.guard.dayStep) : C.guard.firstDay) * (1 + absent * C.lesson.absent);
+const dayK = () => (save.day ? C.guard.dayBase + Math.min(C.guard.dayMax, save.day * C.guard.dayStep) : C.guard.firstDay) * (1 + (absent + wary) * C.lesson.absent) * (FR.sapka ? C.firar.hat : 1);
 function go(a, d, sp, dt) { // hedefe yürü; varınca true
   const dx0 = d.x - a.x, dz0 = d.z - a.z; if (Math.abs(d.y - a.y) < .7 && Math.hypot(dx0, dz0) < .3) { a.path = null; a.sp = 0; return true; }
   a.rt = (a.rt || 0) - dt;
@@ -207,7 +207,7 @@ function quest(name, item) { const p = Q.emit(name, item); if (p) { save.money +
 /* ---------- ders ve teneffüs ---------- */
 function setPeriod(p, quiet) {
   const was = per; per = p; const g = guards.find(q => q.kind === 'd');
-  if (was.k === 'd' && les && !quiet) { les.cur = null; quizOn(false); const ok = les.sat >= was.len * C.lesson.attend; if (!ok) absent++; msg(ok ? T('Teneffüs! Bu derste {0}/{1} doğru.', les.right, les.asked) : T('Yok yazıldın! Görevliler bugün daha dikkatli.'), 3.6); }
+  if (was.k === 'd' && les && !quiet) { les.cur = null; quizOn(false); const ok = les.sat >= was.len * C.lesson.attend; if (!ok) { absent++; if (absent >= C.veli.absent) callVeli('ders'); } msg(ok ? T('Teneffüs! Bu derste {0}/{1} doğru.', les.right, les.asked) : T('Yok yazıldın! Görevliler bugün daha dikkatli.'), 3.6); }
   les = p.k === 'd' ? O.lesson(save.day, p.n) : null; O.board(SK.board, les); if (g) { g.at = false; g.ph = ''; g.sus = Math.min(g.sus, .5); g.path = null; g.wait = 0; g.range = les ? 12 : 7; if (!les) g.pts = [{ ...BOARD, r: Math.PI / 2, t: [22, 26] }, { x: -9, y: 0, z: -5.4 }, { x: -7, y: 0, z: -9 }, { x: -9.5, y: 0, z: .8 }, { x: -11, y: 0, z: -4.5 }]; }
   if (quiet) return; S.bell(); if (les) { classStock(false); msg(T('Zil çaldı! {0} dersi, lise katı, 10-B.', T(les.sub.n)), 3.6); ghostT = 0; }
 }
@@ -227,6 +227,10 @@ function updSchool(dt) {
   updScares(dt);
 }
 /* ---------- jumpscare ---------- */
+/* ---------- veli ---------- */
+function callVeli(why) { if (VL.call()) { veliWhy = why; later(() => { if (st === 'play') msg(T(VL.who === 'anne' ? 'Okul anneni aradı, buraya geliyor!' : 'Okul babanı aradı, buraya geliyor!'), 3.5); }, 3900); } }
+function resume() { hide(); hudBag(); hudTop(); st = 'play'; last = 0; curMode = ''; A.mode('calm'); lock(); }
+function meetDone(r) { if (r.strike) strikes = Math.max(0, strikes + r.strike); if (r.money) save.money = Math.max(0, save.money + r.money); if (r.wary) wary++; store(); Object.assign(P, { x: -16.3, y: 0, z: -1.4, yaw: -1.4, pitch: 0, vx: 0, vz: 0, hidden: null, seat: false, h: 0, vh: 0, air: false }); for (const g of guards) { g.st = 'patrol'; g.sus = 0; g.path = null; } resume(); msg(r.strike ? T('Bir uyarın silindi.') : r.wary ? T('Görevliler bugün daha dikkatli.') : r.money > 0 ? `+${r.money}₺` : T('Uyarıların duruyor.'), 3); }
 function scare(kind, cb) { if (st !== 'play') return; st = 'scare'; held = 0; $('prompt').style.display = 'none'; $('hud').style.opacity = 0; X.start(kind, cam, () => { $('hud').style.opacity = 1; if (st === 'scare') st = 'play'; if (cb) cb(); }); }
 const inDark = () => P.y < 1 && Math.abs(P.x) < 6 && P.z < -2.7;
 function updScares(dt) {
@@ -245,18 +249,20 @@ function toLobby() { Object.assign(P, { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx
 function caught(g) {
   if (C.test) (SK.yakala = SK.yakala || []).push(g.kind + (les ? '-ders' : ''));
   if (save.pass > 0) { save.pass--; store(); S.door(); for (const o of guards) { o.st = 'patrol'; o.sus = 0; o.path = null; } g.wait = 6; g.sus = -3; P.hidden = null; say(g, T('Hmm, velinin izni varmış.')); msg(T('İzin kâğıdın seni kurtardı!')); return; }
+  if (FR.kolla) { FR.kolla = false; S.door(); for (const o of [...guards, g]) { o.st = 'patrol'; o.sus = 0; o.path = null; } g.wait = 6; g.sus = -3; P.hidden = null; msg(T('Arkadaşların dikkatini dağıttı, kurtuldun!'), 3); return; }
   S.caught(); if (SK.set.scare) lunge = { g, t: 0 }; const free = save.day === 0 && !warned; warned = true; if (!free) strikes++; const n = bag.length; bag = []; $('hurt').style.opacity = 0; A.mode('off');
-  const cls = !!les; if (les) { les.cur = null; quizOn(false); } fade(() => { lunge = null; if (cls) sit(); else toLobby(); makeGuards(); hudBag(); hudTop(); if (strikes >= C.day.strikes) return endDay(false, T('Üçüncü uyarı! Disipline gittin.')); st = 'play'; A.mode('calm'); msg(T(SAY[g.kind].got) + (n ? '\n' + T('Çantandakileri geri aldılar.') : '') + (cls ? '\n' + T('Doğru sırana!') : '') + (free ? '\n' + T('İlk gün olduğu için uyarı almadın.') : ''), 3.8); });
+  const cls = !!les; if (les) { les.cur = null; quizOn(false); } const dis = FR.out; fade(() => { lunge = null; FR.close(); if (cls) sit(); else toLobby(); makeGuards(); hudBag(); hudTop(); if (strikes >= C.day.strikes) return endDay(false, T('Üçüncü uyarı! Disipline gittin.')); if (dis || strikes === C.day.strikes - 1) callVeli('uyari'); st = 'play'; A.mode('calm'); msg(T(SAY[g.kind].got) + (n ? '\n' + T('Çantandakileri geri aldılar.') : '') + (cls ? '\n' + T('Doğru sırana!') : '') + (free ? '\n' + T('İlk gün olduğu için uyarı almadın.') : ''), 3.8); });
 }
 function findTarget() {
   if (P.hidden) return { k: 'hide', t: .15, txt: T('Dolaptan çık') };
   const f = new V3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)), c = cam.position; let best = null, bs = .8;
   const test = (x, y, z, R, mk) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz); if (d > R) return; const a = (dx * f.x + dy * f.y + dz * f.z) / (d + 1e-6); if (a > bs) { bs = a; best = mk(); } };
   if (M.on) { bs = .5; return M.target(test) || best; }
+  if (FR.out) { bs = .5; FR.target(test); return best; }
   const kan = P.y > 7 && P.z > 2.6 && Math.abs(P.x) < 10; for (const s of spots) if (s.item && Math.abs(s.f * 4 - P.y) < 1 && (s.zone ? !kan && Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && SK.losT(c.x, c.y, c.z, s.x, s.y + .12, s.z) > .93 : kan)) test(s.x, s.y + .06, s.z, P.seat ? C.lesson.reach : 2.1, () => { const it = SK.items[s.item]; return { k: 'item', s, t: it.t, txt: `${T(it.name)} · ${val(it.id)}₺${it.tier ? ' · ' + T(it.tier) : ''}`, cls: it.cls }; });
   if (best) return best; bs = .55; if (P.seat) return { k: 'stand', t: .5, txt: T('Ayağa kalk') };
   if (P.y > 7) test(SEAT.x, L + .7, SEAT.z, 2.2, () => ({ k: 'seat', t: .25, txt: T('Sırana otur') }));
-  if (P.y < 1) { if (bag.length) test(SK.locker.x, 1.3, SK.locker.z, 2.6, () => ({ k: 'bank', t: .4, txt: T('Dolabına koy · {0}₺', bagVal()) })); if (earned >= quota(save.day)) test(0, 1.4, 29.9, 3, () => ({ k: 'exit', t: .5, txt: T('Günü bitir, okuldan çık') })); }
+  if (P.y < 1) { VL.target(test); if (best) return best; if (!SK.tut.frozen) FR.wall(test); if (bag.length) test(SK.locker.x, 1.3, SK.locker.z, 2.6, () => ({ k: 'bank', t: .4, txt: T('Dolabına koy · {0}₺', bagVal()) })); if (earned >= quota(save.day)) test(0, 1.4, 29.9, 3, () => ({ k: 'exit', t: .5, txt: T('Günü bitir, okuldan çık') })); }
   for (const h of SK.hides) if (Math.abs(h.y - P.y) < 1) test(h.x, h.y + 1.2, h.z, 1.9, () => ({ k: 'hide', h, t: .3, txt: T('Dolaba saklan') }));
   return best;
 }
@@ -299,7 +305,7 @@ function updPlayer(dt) {
     P.stam = clamp(P.stam + dt * (run ? -1 / (C.player.stamSec + (fed || M.on && M.fed ? C.morning.meal : 0) + save.stam * C.player.stamPerLevel) : (mv ? C.player.regenWalk : C.player.regenIdle) + save.stam * C.player.regenPerLevel), 0, 1);
     const sp = cro ? C.player.crouch + save.shoe * C.player.crouchShoe : run ? C.player.run : C.player.walk, s = Math.sin(P.yaw), c = Math.cos(P.yaw), tx = (mx * c + mz * s) * sp, tz = (-mx * s + mz * c) * sp, k = Math.min(1, dt * 12);
     P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k; const n = Math.ceil(Math.hypot(P.vx, P.vz) * dt / .15) || 1;
-    for (let i = 0; i < n; i++) { P.x += P.vx * dt / n; P.z += P.vz * dt / n; if (P.h > 0 && !stairwell()) { hopP.x = P.x; hopP.z = P.z; hopP.y = P.y + P.h; SK.collide(hopP, C.player.radius, Math.max(.6, 1.6 - P.h)); P.x = hopP.x; P.z = hopP.z; } else SK.collide(P, C.player.radius, P.cr > .5 ? 1 : 1.6); { const b = M.on ? M.bounds : BOUND; P.x = clamp(P.x, b[0], b[1]); P.z = clamp(P.z, b[2], b[3]); } const g = SK.groundY(P.x, P.z, P.y); P.y += (g - P.y) * (Math.abs(g - P.y) > .7 ? .25 : .6); }
+    for (let i = 0; i < n; i++) { P.x += P.vx * dt / n; P.z += P.vz * dt / n; if (P.h > 0 && !stairwell()) { hopP.x = P.x; hopP.z = P.z; hopP.y = P.y + P.h; SK.collide(hopP, C.player.radius, Math.max(.6, 1.6 - P.h)); P.x = hopP.x; P.z = hopP.z; } else SK.collide(P, C.player.radius, P.cr > .5 ? 1 : 1.6); { const b = M.on ? M.bounds : FR.out ? FR.bounds : BOUND; P.x = clamp(P.x, b[0], b[1]); P.z = clamp(P.z, b[2], b[3]); } const g = SK.groundY(P.x, P.z, P.y); P.y += (g - P.y) * (Math.abs(g - P.y) > .7 ? .25 : .6); }
     updJump(dt); P.land = Math.max(0, (P.land || 0) - dt * 5); const v = P.air ? 0 : Math.hypot(P.vx, P.vz); P.step += v * dt; P.bob += v * dt * 2.1;
     if (P.step > (run ? 2 : 1.55)) { P.step = 0; S.step((cro ? .25 : run ? 1.3 : .7) * (1 - save.shoe * .25)); if (run) noise(P.x, P.y, P.z, C.noise.run - save.shoe * C.noise.runShoe); }
     cam.position.set(P.x, P.y + P.h + 1.56 - P.cr * .62 - (RM.matches ? 0 : Math.sin(P.land * Math.PI) * .07) + (RM.matches ? 0 : Math.sin(P.bob * 2) * .022) * Math.min(1, v / 3), P.z);
@@ -322,8 +328,10 @@ const v = new V3(); let mk = { x: 0, y: 1.5, z: 0 }, mkT = 0, mkGoal = null;
 function proj(el, x, y, z, clampIt) { v.set(x, y, z).project(cam); let X = v.x, Y = v.y; const back = v.z > 1; if (back) { X = -X; Y = -.75; } if (!clampIt && (back || Math.abs(X) > 1.1 || Math.abs(Y) > 1.1)) { el.style.opacity = 0; return; } if (clampIt) { X = clamp(X, -.88, .88); if (back) X = X < 0 ? -.88 : .88; Y = clamp(Y, -.45, .6); } el.style.transform = `translate(${(X + 1) / 2 * innerWidth}px,${(1 - Y) / 2 * innerHeight}px) translate(-50%,-50%)`; el.style.opacity = 1; }
 function marks(dt) {
   const full = bag.length >= CAP[save.bag] || bag.length && (chaseN || P.y < 7 || earned + bagVal() >= quota(save.day) && !(save.day === 4 && !bag.includes('altin') && earned < quota(4))), q = earned >= quota(save.day);
+  if (FR.out) { mkGoal = null; return FR.marks(proj, $); }
+  { const e = $('mark2'), on = P.y < 1 && P.z > 11 && !SK.tut.frozen; if (on) { e.lastElementChild.textContent = T('Kaçış duvarı'); proj(e, FR.DUVAR.x, 1.9, 29.6); } else e.style.opacity = 0; }
   const cl = les && !full && per.from < 25 && !P.seat && !inClass();
-  const g = cl ? { x: 1.1, y: L, z: -6.4, n: '10-B' } : les && inClass() ? null : full ? { x: -10.6, y: 0, z: 5.5, n: T('Dolabım') } : q && !bag.length ? { x: 0, y: 0, z: 28.6, n: T('Çıkış') } : P.y > 7 && P.z > 2.7 && Math.abs(P.x) < 10 ? null : { x: P.x < 0 ? -7.4 : 7.4, y: L, z: 3.4, n: T('Kantin') };
+  const g = VL.goal && !les && !bag.length ? VL.goal : cl ? { x: 1.1, y: L, z: -6.4, n: '10-B' } : les && inClass() ? null : full ? { x: -10.6, y: 0, z: 5.5, n: T('Dolabım') } : q && !bag.length ? { x: 0, y: 0, z: 28.6, n: T('Çıkış') } : P.y > 7 && P.z > 2.7 && Math.abs(P.x) < 10 ? null : { x: P.x < 0 ? -7.4 : 7.4, y: L, z: 3.4, n: T('Kantin') };
   mkT -= dt; if (!g || P.hidden) { $('mark').style.opacity = 0; mkGoal = null; return; }
   if (mkT <= 0 || !mkGoal || mkGoal.n !== g.n) {
     mkT = .5; const p = SK.path(P.x, P.y, P.z, g.x, g.y, g.z); let d = 0, o = null; if (p) { for (let i = 1; i < p.length; i++) { d += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z); if (!o && d >= 6) o = p[i]; } o = o || p[p.length - 1]; } else o = g;
@@ -336,8 +344,8 @@ function hudLive(dt) {
   { const g = les && guards.find(q => q.kind === 'd'), e = $('ders'), m = Math.ceil(per.left), tx = les ? T('Ders: {0}', T(les.sub.n)) : T('Teneffüs'), sm = !les ? '' : !P.seat ? (inClass() ? T('Sırana otur') : T('Sınıfın: 10-B')) : !g.at ? T('Öğretmen geliyor') : g.ph === 'yaz' ? T('Öğretmen tahtada') : T('Öğretmen bakıyor!');
     const k = tx + sm + m + st; if (k !== e.dataset.k) { e.dataset.k = k; e.className = les ? 'd' : ''; e.textContent = `${tx} · ${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`; if (les) { const i = document.createElement('small'); i.textContent = sm; i.className = P.seat && g.at ? g.ph === 'yaz' ? 'yaz' : 'bak' : ''; e.append(i); } } }
   const f = 2 - Math.round(clamp(P.y / 4, 0, 2));[...$('floors').children].forEach((e, i) => e.className = i === f ? 'on' : '');
-  let m = 0, ch = 0, sp = null, who = null; for (const g of guards) { if (g.st === 'chase') ch++; if (g.sus > m) { m = g.sus; who = g; } if (g.sayT > 0 && Math.abs(g.y - P.y) < 3 && (!sp || g.sayT > sp.sayT)) sp = g; }
-  const md = ch ? 'chase' : inDark() || ghost.visible || les && per.from > 14 && !inClass() && !(P.y > 7 && P.z > 2.6) ? 'dark' : les && inClass() ? 'off' : 'calm'; if (md !== curMode) A.mode(curMode = md); if (!ch && chaseN) { msg(T('Atlattın!'), 1.6); } chaseN = ch;
+  let m = 0, ch = 0, sp = null, who = null; for (const g of FR.out ? [FR.guard] : VL.npc ? [...guards, VL.npc] : guards) { if (g.st === 'chase') ch++; if (g.sus > m) { m = g.sus; who = g; } if (g.sayT > 0 && Math.abs(g.y - P.y) < 3 && (!sp || g.sayT > sp.sayT)) sp = g; }
+  const md = ch ? 'chase' : FR.out ? 'calm' : inDark() || ghost.visible || les && per.from > 14 && !inClass() && !(P.y > 7 && P.z > 2.6) ? 'dark' : les && inClass() ? 'off' : 'calm'; if (md !== curMode) A.mode(curMode = md); if (!ch && chaseN) { msg(T('Atlattın!'), 1.6); } chaseN = ch;
   const e = $('eye'); e.style.opacity = m > .04 || ch ? 1 : 0; const col = ch ? '#ff3b2a' : m > .55 ? '#ff9a2a' : '#ffe27a'; e.firstElementChild.style.background = `conic-gradient(${col} ${m * 360}deg,#0009 0)`; e.firstElementChild.textContent = ch ? '!' : '?'; e.lastElementChild.textContent = ch ? T('KAÇ!') : T('Şüpheleniyorlar');
   { const d = $('dir'), on = who && (m > .15 || ch) && Math.abs(who.y - P.y) < 3; d.style.opacity = on ? 1 : 0; if (on) { const dx = who.x - P.x, dz = who.z - P.z, a = Math.atan2(dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw), -dx * Math.sin(P.yaw) - dz * Math.cos(P.yaw)); d.style.transform = `rotate(${a}rad)`; d.style.color = col; } }
   $('hurt').style.opacity = ch ? .35 + (RM.matches ? 0 : Math.sin(t0 * 8) * .15) : 0; $('stam').style.opacity = P.stam < .98 ? 1 : 0; $('stam').firstElementChild.style.width = P.stam * 100 + '%'; $('stam').firstElementChild.style.background = P.tired ? '#ff6a55' : '#8fe0b0';
@@ -349,7 +357,7 @@ const ui = $('ui'); function show(html, shade = true) { ui.className = shade ? '
 const on = (id, f) => { const e = $(id); if (e) e.onclick = () => { A.init(); S.click(); f(); }; };
 const isTouch = () => document.body.classList.contains('touch'), menu = () => st === 'title' || st === 'scene';
 function title() {
-  leaveMorning(); X.stop(cam); $('hud').style.opacity = 1; lunge = null; les = null; per = O.at(0); ghost.visible = false; P.seat = false; quizOn(false);
+  leaveMorning(); VL.reset(); FR.reset(); X.stop(cam); $('hud').style.opacity = 1; lunge = null; les = null; per = O.at(0); ghost.visible = false; P.seat = false; quizOn(false);
   st = 'title'; view = D.view.bahce; A.mode('calm'); unlock(); $('hurt').style.opacity = 0; $('tut').hidden = true; const has = save.day || save.money;
   show(`<section class="title"><h1>Steal from Kantin</h1><p>${T('Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla. Yakalanmadan lobideki dolabına sakla.')}</p>
   <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(save.day)) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}<button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
@@ -359,7 +367,7 @@ function title() {
 }
 // sabah: günü evden başlatır; okul kapısına varınca startDay çalışır
 function morning() {
-  SK.sys.clearTimers(); X.stop(cam); lunge = null; quizOn(false); les = null; ghost.visible = false; bag = []; held = 0; fed = false; msgT = 0; $('fade').style.opacity = 0; $('hurt').style.opacity = 0; $('hud').style.opacity = 1; SK.tut.stop(); toLobby(); M.start(); document.body.classList.add('sabah'); hide(); setHand(); hudTop(); st = 'play'; curMode = ''; A.mode('calm'); S.alarm(); lock(); full();
+  SK.sys.clearTimers(); X.stop(cam); lunge = null; quizOn(false); les = null; ghost.visible = false; bag = []; held = 0; fed = false; msgT = 0; $('fade').style.opacity = 0; $('hurt').style.opacity = 0; $('hud').style.opacity = 1; SK.tut.stop(); VL.reset(); FR.reset(); toLobby(); M.start(save.veli); if (save.veli) { save.veli = 0; store(); } document.body.classList.add('sabah'); hide(); setHand(); hudTop(); st = 'play'; curMode = ''; A.mode('calm'); S.alarm(); lock(); full();
   msg(save.tut ? T('Günaydın! {0} sabahı.', dayName(save.day)) : T(isTouch() ? 'Günaydın! Çubukla yürü, ekranı kaydırarak bak, düğmeyi basılı tut.' : 'Günaydın! WASD ile yürü, fareyle bak, E\'yi basılı tut.'), 5);
 }
 function leaveMorning() { M.stop(); document.body.classList.remove('sabah'); }
@@ -368,18 +376,18 @@ const enter = () => SK.story.play(G, save.day, 'in', brief);
 function sceneView(name) { st = 'scene'; view = D.view[name]; A.mode('calm'); unlock(); const g = guards[0]; if (name === 'kantin' && g) Object.assign(g, { x: .3, y: L, z: 8.6, i: 0, r: Math.PI, wait: 1e9, path: null }); }
 function brief() {
   st = 'title'; view = D.view.bahce; const e = Q.event(save.day), q = Q.def(save.day);
-  show(`<div class="card"><h2>${dayName(save.day)}</h2>${e ? `<p class="money">${T(e.name)}</p>` : ''}<p>${T('Zil çalmadan dolabına {0}₺ değerinde eşya koy. Üç kez yakalanırsan gün yanar.', `<b class="money">${quota(save.day)}</b>`)}</p><p>${T(D.tips[save.day] || D.tipExtra)}</p><p><b>${T('Yan görev')}:</b> ${T(q.txt)} (+${q.pay}₺)</p>${shop()}<div class="btns"><button id="go" class="red">${T('Evden çık')}</button><button id="direct">${T('Doğrudan okula')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`); bindShop(brief); on('go', morning); on('direct', () => startDay()); on('bk', title);
+  show(`<div class="card"><h2>${dayName(save.day)}</h2>${e ? `<p class="money">${T(e.name)}</p>` : ''}<p>${T('Zil çalmadan dolabına {0}₺ değerinde eşya koy. Üç kez yakalanırsan gün yanar.', `<b class="money">${quota(save.day)}</b>`)}</p><p>${T(D.tips[save.day] || D.tipExtra)}</p><p><b>${T('Yan görev')}:</b> ${T(q.txt)} (+${q.pay}₺)</p><p>${T('İstersen bahçe duvarından kaçıp arkadaşlarınla çarşıya git. İkinci uyarıda velin okula çağrılır.')}</p>${shop()}<div class="btns"><button id="go" class="red">${T('Evden çık')}</button><button id="direct">${T('Doğrudan okula')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`); bindShop(brief); on('go', morning); on('direct', () => startDay()); on('bk', title);
 }
 const UPT = { bag: l => l < C.up.bag.length ? T('{0} yerine {1} eşya', CAP[l], CAP[l + 1]) : T('En büyük çanta'), shoe: () => T('Daha az ses, hızlı eğilme'), stam: () => T('Daha uzun koş, çabuk dinlen'), pass: l => l ? T('Hazır: 1 yakalanmayı affettirir') : T('1 yakalanmayı affettirir') };
 function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}</div><div class="shop">${D.upgrades.map(([k, n]) => { const p = C.up[k][save[k]]; return `<div><b>${T(n)}</b><small>${UPT[k](save[k])}</small><button id="u-${k}" ${p === undefined || save.money < p ? 'disabled' : ''}>${p === undefined ? T('Tamam') : p + '₺'}</button></div>`; }).join('')}</div>`; }
 function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
-function startDay() { leaveMorning(); fed = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(save.day); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); P.z = 27.5; stockAll(); makeGuards(); hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); msg(T('{0}: {1}₺ topla', dayName(save.day), quota(save.day)), 3); if (!save.tut) SK.tut.start(); else SK.tut.stop(); }
+function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(save.day); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); P.z = 27.5; stockAll(); makeGuards(); hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); msg(T('{0}: {1}₺ topla', dayName(save.day), quota(save.day)), 3); if (!save.tut) SK.tut.start(); else SK.tut.stop(); }
 function endDay(ok, why) {
-  st = 'end'; unlock(); SK.tut.stop(); $('hurt').style.opacity = 0; A.mode('off'); ok = ok && earned >= quota(save.day); const was = save.day; if (ok) { S.win(); if (!strikes && !warned) quest('clean'); }
+  FR.close(); st = 'end'; unlock(); SK.tut.stop(); $('hurt').style.opacity = 0; A.mode('off'); ok = ok && earned >= quota(save.day); const was = save.day; if (ok) { S.win(); if (!strikes && !warned) quest('clean'); }
   les = null; per = O.at(0); O.board(SK.board, null); quizOn(false); P.seat = false; ghost.visible = false; const note = askedAll || absent ? `<p><b>${T('Karne')}:</b> ${T('{0}/{1} doğru cevap', right, askedAll)}${absent ? ' · ' + T('{0} derste yok yazıldın', absent) : ''}</p>` : '';
-  const stars = ok ? 1 + (strikes || warned ? 0 : 1) + (Q.done ? 1 : 0) : 0, qt = Q.text(), qd = Q.done, qp = questPay; if (ok) { save.day++; if (was === 4) save.done = true; store(); }
+  const vnote = save.veli && ['git', 'bitti'].includes(VL.state) ? `<p>${T('Velin bugün okula çağrıldı. Evde konuşulacak...')}</p>` : ''; VL.reset(); const stars = ok ? 1 + (strikes || warned ? 0 : 1) + (Q.done ? 1 : 0) : 0, qt = Q.text(), qd = Q.done, qp = questPay; if (ok) { save.day++; if (was === 4) save.done = true; store(); }
   const draw = () => {
-    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T('Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T('Beş günü atlattın, kantin kurtuldu. İstersen ek mesaiyle devam et.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, quota(was))}`}</p><p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${shop()}<div class="btns"><button id="go" class="red">${ok ? T('Sıradaki: {0}', dayName(save.day)) : T('Tekrar dene')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`);
+    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T('Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T('Beş günü atlattın, kantin kurtuldu. İstersen ek mesaiyle devam et.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, quota(was))}`}</p><p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}<div class="btns"><button id="go" class="red">${ok ? T('Sıradaki: {0}', dayName(save.day)) : T('Tekrar dene')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`);
     bindShop(draw); on('go', enter); on('bk', title);
   }; if (ok) SK.story.play(G, was, 'out', draw); else draw();
 }
@@ -419,10 +427,10 @@ const up = e => { key.Mouse = false; if (e.pointerId === sid) { sid = null; inp.
   const tg = (id, k, o) => ev($(id), 'pointerdown', e => { e.preventDefault(); inp[k] = !inp[k]; if (inp[k]) inp[o] = false; $('trun').classList.toggle('on', inp.run); $('tcro').classList.toggle('on', inp.cro); }); ev($('tjmp'), 'pointerdown', e => { e.preventDefault(); jump(); }); tg('trun', 'run', 'cro'); tg('tcro', 'cro', 'run'); $('bpause').onclick = pause; $('quiz').querySelectorAll('button').forEach((b, i) => ev(b, 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); answer(i); })); }
 ev(window, 'contextmenu', e => e.preventDefault()); if (coarse) document.body.classList.add('touch');
 window.kantinPause = pause;
-window.kantinBack = () => { if (st === 'play') { pause(); return true; } if (st === 'scene') { SK.story.end(); return true; } if (st === 'fade' || st === 'scare') return true; if ($('ui').querySelector('.set')) { $('go').click(); return true; } if (st === 'load' || st === 'title' && $('ui').querySelector('.title')) return false; if (st === 'pause') { $('go').click(); return true; } title(); return true; };
+window.kantinBack = () => { if (st === 'play') { pause(); return true; } if (st === 'scene') { SK.story.end(); return true; } if (st === 'shop') { resume(); return true; } if (st === 'fade' || st === 'scare') return true; if ($('ui').querySelector('.set')) { $('go').click(); return true; } if (st === 'load' || st === 'title' && $('ui').querySelector('.title')) return false; if (st === 'pause') { $('go').click(); return true; } title(); return true; };
 
 /* ---------- döngü ---------- */
-function vis() { const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), near = !menu() && Math.abs(P.x) > 12; SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = Math.abs(g.y - y) < 4.5 && (!M.on || P.x < 30); }
+function vis() { const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), near = !menu() && Math.abs(P.x) > 12; SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on || FR.out) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = Math.abs(g.y - y) < 4.5 && (!(M.on || FR.out) || P.x < 30); }
 function tick(dt) {
   t0 += dt; if (fxOn) for (const a of SK.anims) a(t0); for (const m of SK.flags) if (SK.outG.visible) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(x * 3.4 + t0 * 4) * .1 * (.9 - x)); } a.needsUpdate = true; }
   if (menu()) { const a = RM.matches ? 0 : Math.sin(t0 * .12), k = st === 'title' ? 1 : .12; cam.position.set(view[0] + a * 2.5 * k, view[1], view[2]); cam.rotation.set(view[4], view[3] + a * .1 * k, 0); hand.visible = false; updGuard0(dt); for (const s of studs) updStud(s, dt); }
@@ -435,12 +443,14 @@ function tick(dt) {
   if (st === 'play') {
     updSchool(dt); if (st !== 'play') return;
     if (!SK.tut.frozen) time += dt; if (time > DAYLEN - C.day.warn && !belled) { belled = true; msg(T('Son {0} saniye!', C.day.warn)); S.hm(); }
-    updPlayer(dt); updAct(dt); if (st !== 'play') return;
+    updPlayer(dt); updAct(dt); if (st !== 'play') return; VL.tick(dt, { ders: !!les, disari: FR.out, mesgul: chaseN > 0 }); if (st !== 'play') return;
+    if (FR.out) { FR.tick(dt); if (st !== 'play') return; hudLive(dt); if (time >= DAYLEN) dayOver(); return; }
     if (SK.tut.on && SK.tut.update(dt, { yaw: P.yaw, x: P.x, z: P.z, kantin: P.y > 7 && P.z > 2.6 && Math.abs(P.x) < 10, crouch: P.cr > .5, bag: bag.length, hidden: !!P.hidden, banked: earned > 0 })) { save.tut = true; store(); msg(T('Öğretici bitti. İyi avlar!'), 3); } for (const g of guards) { updGuard(g, dt); if (st !== 'play') return; } for (const s of studs) updStud(s, dt); for (const g of guards) cone(g);
     if ((restock -= dt) < 0) { restock = C.shop.restockSec; const e = spots.filter(s => !s.item && !s.zone && !['kasa', 'altin'].includes(s.pool[0]) && Math.hypot(s.x - P.x, s.z - P.z) + Math.abs(s.y - P.y) > 4); if (e.length) { const s = pick(e); put(s, pick(s.pool)); } }
-    hudLive(dt); if (time >= DAYLEN) { S.bell(); if (earned >= quota(save.day)) endDay(true); else endDay(false, T('Zil çaldı!')); }
+    hudLive(dt); if (time >= DAYLEN) dayOver();
   }
 }
+const dayOver = () => { S.bell(); if (earned >= quota(save.day)) endDay(true); else endDay(false, T('Zil çaldı!')); };
 function updGuard0(dt) { const g = guards[0]; if (!g) return; const p = g.pts[g.i]; g.sp = 0; if (g.wait > 0) { g.wait -= dt; g.want = p.r; if (g.wait <= 0) g.i = (g.i + 1) % 5; } else if (go(g, p, g.walk, dt)) g.wait = 4; g.r += angd(g.want || 0, g.r) * Math.min(1, dt * 5); g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, g.wait > 0 ? p.m : ''); g.cone.visible = false; if (guards[1]) guards[1].cone.visible = false; }
 let last = 0, manual = false, fps = 60, lost = false;
 function frame(t) {
@@ -459,8 +469,11 @@ async function boot() {
   SK.setLang(SK.set.lang); await step(10, 'Okul açılıyor…');
   try { await Promise.race([Promise.all(['40px "Paytone One"', '500 40px "Baloo 2"', '700 40px "Baloo 2"'].map(f => document.fonts.load(f, 'KANTİNğşı₺'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { SK.sys.note('font', e.message); }
   await step(35, 'Sıralar diziliyor…'); SK.build(); scene.add(SK.root, itemsG); makeSpots();
-  await step(75, 'Tostlar hazırlanıyor…'); makeIcons(); Q.start(save.day); stockAll(); makeGuards(); makeStuds(); { const g = SK.face('iskelet'); g.position.set(5.35, 4, 9.6); g.rotation.y = -2.4; g.material = SK.charMat; SK.floorsG[1].add(g); ghost = SK.face('golge'); ghost.visible = false; scene.add(ghost); } O.board(SK.board, null); quality(); SK.settings.apply(G); M.init({ P, cam, scene, msg, S, fade: cb => fade(() => { st = 'play'; cb(); }), crowd: () => level === 'low' ? 3 : 6 }); await step(100, 'Hazır!');
-  if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, morning, M, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, jump, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
+  await step(75, 'Tostlar hazırlanıyor…'); makeIcons(); Q.start(save.day); stockAll(); makeGuards(); makeStuds(); { const g = SK.face('iskelet'); g.position.set(5.35, 4, 9.6); g.rotation.y = -2.4; g.material = SK.charMat; SK.floorsG[1].add(g); ghost = SK.face('golge'); ghost.visible = false; scene.add(ghost); } O.board(SK.board, null); quality(); SK.settings.apply(G); M.init({ P, cam, scene, msg, S, fade: cb => fade(() => { st = 'play'; cb(); }), crowd: () => level === 'low' ? 3 : 6, extra: () => FR.out ? [...FR.friends, FR.guard] : [] });
+  { const f = cb => fade(() => { st = 'play'; cb(); }), base = { P, scene, S, T, G, msg, say, sees, cone, fade: f, quest: n => quest(n), persist: store, get save() { return save; } };
+    VL.init({ P, scene, S, G, msg, say, go, fade: f, get save() { return save; }, reason: () => veliWhy, emptyBag: () => { const n = bag.length; bag = []; return n; }, done: meetDone });
+    FR.init({ ...base, get save() { return save; }, caught, feed: () => { fed = true; }, seen: () => { for (const g of guards) if (Math.abs(g.y - P.y) < 2 && sees(g) > 0) { setChase(g); msg(T('Kaçarken görüldün!')); return true; } return false; }, newGuard: (...a) => { const g = guard(...a); guards.pop(); return g; }, dropGuard: g => { scene.remove(g.m, g.cone); }, enterShop: () => { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, leaveShop: resume }); } await step(100, 'Hazır!');
+  if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, set strikes(v) { strikes = v; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, morning, M, callVeli, resume, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, jump, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
   SK.booted = true; title(); requestAnimationFrame(frame);
 }
 boot().catch(e => { SK.booted = false; SK.sys.note('açılış', e.message); SK.sys.fatal(T('Oyun açılamadı'), T('Beklenmeyen bir hata oldu.')); });

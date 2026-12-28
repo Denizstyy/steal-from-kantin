@@ -2,7 +2,7 @@
 {
 const HM = SK.mahalle, { YER, EV, ROAD, YAN } = HM, T = (...a) => SK.T(...a), V3 = THREE.Vector3;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.random() * a.length | 0];
-let C, E, on = false, t = 0, bagOn = false, fed = false, out = false, outT = 0, door = 0, ride = null, how = '', done = false, warnT = 0, light = 0, motorT = 0, birdT = 3, say = null, pets = 0;
+let C, on = false, serbest = false, t = 0, bagOn = false, fed = false, out = false, outT = 0, door = 0, ride = null, how = '', done = false, warnT = 0, light = 0, motorT = 0, birdT = 3, say = null, pets = 0, kizgin = false;
 let dyn = null, V = [], bus, sofor, dad, bagM, foodM, doorM, doorC, mom, dadC, dadIn, waiters = [], riders = [], ece, walkers = [], cat, lamps = [];
 const LANE = { // s: gidilen yol; araç merkezinin yeri ve yönü
   w: { at: s => [130 - s, ROAD.west, -Math.PI / 2], line: 72.6, end: 232, go: () => light < 12 },
@@ -19,7 +19,7 @@ function move(o, dt) {
   for (const q of V) if (q !== o && q.on && q.lane === o.lane && q.s > o.s) gap = Math.min(gap, q.s - q.len / 2 - fr - 1);
   if (!L.go() && fr < L.line + .5) gap = Math.min(gap, Math.max(0, L.line - fr));
   if (o.stop !== null) gap = Math.min(gap, Math.max(0, o.stop - o.s));
-  if (!ride) { const s = Math.sin(o.r), c = Math.cos(o.r), dx = P.x - o.x, dz = P.z - o.z, f = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (l < o.w / 2 + .55 && f > 0 && f < o.len / 2 + 11) { gap = Math.min(gap, Math.max(0, f - o.len / 2 - 1.3)); if (P.y < -.05 && (o.horn -= dt) <= 0 && f < o.len / 2 + 8) { o.horn = 3.5; C.S.horn(); road(); } } }
+  if (!ride) for (const q of [P, ...C.extra()]) { const s = Math.sin(o.r), c = Math.cos(o.r), dx = q.x - o.x, dz = q.z - o.z, f = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (l < o.w / 2 + .55 && f > 0 && f < o.len / 2 + 11) { gap = Math.min(gap, Math.max(0, f - o.len / 2 - 1.3)); if (q === P && P.y < -.05 && (o.horn -= dt) <= 0 && f < o.len / 2 + 8) { o.horn = 3.5; C.S.horn(); road(); } } }
   const want = gap > 90 ? o.vmax : Math.min(o.vmax, Math.sqrt(2 * 3.4 * gap)); o.v += cl(want - o.v, -14 * dt, 3 * dt); if (gap < .03) o.v = 0; o.s += Math.min(o.v * dt, Math.max(0, gap)); place(o);
   if (o.s > L.end) { if (o === bus || o === dad) { o.on = false; o.v = 0; place(o); return; } if (!V.some(q => q !== o && q.on && q.lane === o.lane && q.s < 11)) { o.s = 0; o.v = o.vmax; } }
 }
@@ -42,13 +42,18 @@ function init(c) {
   const lamp = (x, y, z, a, b) => { const g = new THREE.SphereGeometry(.085, 12, 8), r = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ff3b2a' })), y2 = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#3ce07a' })); r.position.set(x, y + .17, z); y2.position.set(x, y - .17, z); dyn.add(r, y2); lamps.push([r.material, y2.material, a]); };
   lamp(55.5, 2.65, 32.6, 'w'); lamp(55.68, 2.65, 32.75, 'w'); lamp(48.5, 2.65, 40.4, 'w'); lamp(48.32, 2.65, 40.25, 'w'); lamp(48.68, 2.65, 32.75, 'y'); lamp(48.32, 2.65, 32.75, 'y'); lamp(55.32, 2.65, 30.2, 'y'); lamp(55.68, 2.65, 30.2, 'y');
 }
-function start() {
+function start(veli) {
   on = true; done = false; t = outT = door = 0; bagOn = fed = out = false; ride = null; how = ''; warnT = 0; light = 0; pets = 0; say = null; birdT = 2; C.P.ride = null;
-  SK.morning(true, [...V.map(v => v.c), doorC]); dyn.visible = true; doorC.y1 = 2.2; doorM.rotation.y = 0; bagM.visible = foodM.visible = dadC.visible = true; dadIn.visible = false; for (const w of waiters) w.visible = true; ece.visible = true; riders[0].visible = riders[1].visible = false;
+  kizgin = veli === 1; SK.morning(true, [...V.map(v => v.c), doorC]); dyn.visible = true; doorC.y1 = 2.2; doorM.rotation.y = 0; bagM.visible = foodM.visible = dadC.visible = true; dadIn.visible = false; for (const w of waiters) w.visible = true; ece.visible = true; riders[0].visible = riders[1].visible = false;
   [40, 128, 30, 150, 6].forEach((s, i) => { V[i].s = s; V[i].v = V[i].vmax; V[i].on = true; }); Object.assign(bus, { on: false, s: 0, v: 9, stop: 56, wait: 26, honk: false, late: false }); Object.assign(dad, { on: true, lane: 'd', s: 0, v: 0, stop: 0, leave: false }); V.forEach(place); walkers.forEach((w, i) => { w.x = w.x0; w.m.visible = i < C.crowd(); });
   Object.assign(C.P, { x: 86.6, y: 0, z: 22.9, yaw: 2.2, pitch: 0, vx: 0, vz: 0, hidden: null, seat: false, cr: 0, h: 0, vh: 0, air: false, jq: 0, stam: 1, tired: false });
 }
-function stop() { if (!on) return; on = false; ride = null; C.P.ride = null; document.body.classList.remove('yolcu'); dyn.visible = false; SK.morning(false); for (const i of ['mark2', 'mark3']) document.getElementById(i).style.opacity = 0; }
+// okuldan kaçınca: aynı sokak, evdekiler ve servis olmadan
+function open() {
+  const P = { ...C.P }; start('serbest'); Object.assign(C.P, P); on = false; serbest = true; out = done = true; SK.morning(true, [...V.map(v => v.c), doorC], true);
+  dadC.visible = dadIn.visible = false; for (const w of waiters) w.visible = false; bus.s = 1; Object.assign(dad, { on: false, leave: true }); place(dad); place(bus);
+}
+function stop() { if (!on && !serbest) return; on = serbest = false; ride = null; C.P.ride = null; document.body.classList.remove('yolcu'); dyn.visible = false; SK.morning(false); for (const i of ['mark2', 'mark3']) document.getElementById(i).style.opacity = 0; }
 
 /* ---------- yapılabilecekler ---------- */
 const near = (x, z, r) => Math.hypot(C.P.x - x, C.P.z - z) < r;
@@ -87,12 +92,12 @@ function tick(dt) { // true dönerse okula varıldı
   if (dad.on && dad.lane === 'd') { const busy = V.some(q => q !== dad && q.on && q.lane === 'w' && q.s > 14 && q.s < 41); if (dad.stop === 9.46 && dad.s < 3 && busy) dad.v = 0; else if (dad.stop) { const v0 = 3.2; dad.v += (v0 - dad.v) * Math.min(1, dt * 2); dad.s += dad.v * dt; place(dad); } if (dad.s >= 9.46) { dad.lane = 'w'; dad.s = 32.5 + dad.s - 9.46; dad.stop = ride && ride.k === 'araba' ? 130 - YER.son.araba : null; place(dad); } }
   for (const o of V) if (o.on && o.lane !== 'd') move(o, dt);
   if (ride) { const o = ride.o; let d = o.r - ride.r; if (Math.abs(d) > 3) d = 0; ride.r = o.r; seat(d); ride.t += dt;
-    if (ride.k === 'araba' && !ride.b && ride.t > 5) { ride.b = 1; talk(dadIn, pick(['Dersleri iyi dinle, olur mu?', 'Kantinde abur cubur yeme!', 'Akşama köfte var.']), 4); }
+    if (ride.k === 'araba' && !ride.b && ride.t > 5) { ride.b = 1; talk(dadIn, kizgin ? 'Bir daha okula çağrılmak istemiyorum, tamam mı?' : pick(['Dersleri iyi dinle, olur mu?', 'Kantinde abur cubur yeme!', 'Akşama köfte var.']), 4); }
     if (ride.k === 'servis' && !ride.b && ride.t > 7) { ride.b = 1; talk(ece, pick(['Rıza Usta bugün neşeliymiş.', 'Camdan bak, kedi yine orada!', 'İlk ders kesin sözlü var.']), 4); }
     if (!ride.end && o.lane === 'w' && o.s > o.stop - .1 && o.stop > 100 && o.v < .1) { ride.end = true; ride.w = 0; talk(ride.k === 'araba' ? dadIn : sofor, ride.k === 'araba' ? 'Geldik. İyi dersler!' : 'Okula geldik çocuklar!', 3); } if (ride.end && (ride.w += dt) > 3) { ride.end = false; getOff(); return false; } }
   // yayalar
   walkers.forEach((w, i) => { const wait = (w.d < 0 ? w.x > 55.4 && w.x - w.v * dt * 2 < 55.6 : w.x < 48.6 && w.x + w.v * dt * 2 > 48.4) && !yaya(); const dx = P.x - w.x, dz = P.z - w.m.position.z, d = Math.hypot(dx, dz), v = wait || !ride && d < 1.3 && dx * w.d > 0 && Math.abs(dz) < .7 ? 0 : w.v; if (!ride && w.m.visible && d < .55 && d > .01) { P.x += dx / d * (.55 - d); P.z += dz / d * (.55 - d); } w.x += w.d * v * dt; if (w.x < 1 && w.z < 33) w.x = 113; if (w.x < -30) w.x = 113; if (w.x > 114) w.x = -20; const b = w.z < 33 ? cl(1.6 - Math.abs(w.x - YER.durak) / 3.2, 0, 1) : 0; w.m.position.set(w.x, w.x > YAN.x0 && w.x < YAN.x1 ? -.12 : 0, w.z + b * 1.05); w.m.userData.anim(dt, v); });
-  for (const w of waiters) if (w.visible) w.userData.anim(dt, 0, 'look'); if (P.x > 70) { const d = near(mom.position.x, mom.position.z, 3.2); mom.rotation.y += ((d ? Math.atan2(P.x - mom.position.x, P.z - mom.position.z) : Math.PI / 2) - mom.rotation.y) * Math.min(1, dt * 5); mom.userData.anim(dt, 0, d ? '' : 'work'); dadC.userData.anim(dt, 0, 'look'); if (d && !mom.said) { mom.said = true; if (!say) talk(mom, pick(['Günaydın! Kahvaltın masada.', 'Günaydın uykucu! Çayın soğuyor.', 'Simit taze, hadi otur.']), 4); } } if (t < .1) mom.said = dadC.said = false;
+  for (const w of waiters) if (w.visible) w.userData.anim(dt, 0, 'look'); if (P.x > 70) { const d = near(mom.position.x, mom.position.z, 3.2); mom.rotation.y += ((d ? Math.atan2(P.x - mom.position.x, P.z - mom.position.z) : Math.PI / 2) - mom.rotation.y) * Math.min(1, dt * 5); mom.userData.anim(dt, 0, d ? '' : 'work'); dadC.userData.anim(dt, 0, 'look'); if (d && !mom.said) { mom.said = true; if (!say) talk(mom, kizgin ? 'Okuldan aradılar, çok utandım. Bugün uslu dur!' : pick(['Günaydın! Kahvaltın masada.', 'Günaydın uykucu! Çayın soğuyor.', 'Simit taze, hadi otur.']), 4); } } if (t < .1) mom.said = dadC.said = false;
   if (out && !ride && dadC.visible && !dadC.said && near(dadC.position.x, dadC.position.z, 9)) { dadC.said = true; talk(dadC, 'Bırakayım mı seni okula?', 4); }
   if (!ride) for (const m of [mom, dadC, ...waiters]) if (m.visible) { const dx = P.x - m.position.x, dz = P.z - m.position.z, d = Math.hypot(dx, dz); if (d < .55 && d > .01) { P.x += dx / d * (.55 - d); P.z += dz / d * (.55 - d); } } // içinden geçilmez
   cat.rotation.y = .5 + Math.sin(t * .5) * .3; if (say && (say.t -= dt) <= 0) say = null;
@@ -116,6 +121,6 @@ function hud(proj, $) {
   }
   const e = $('say'); if (say) { const n = { anne: mom, baba: dadC, sofor, ece }; let who = say.m === dadIn ? 'baba' : 'ece'; for (const k in n) if (n[k] === say.m) who = k; e.textContent = `${T(SK.data.names[who])}: ${say.text}`; e.style.transform = `translate(${innerWidth / 2}px,${innerHeight * (innerWidth < innerHeight ? .56 : .74)}px) translate(-50%,-50%)`; e.style.opacity = 1; } else e.style.opacity = 0;
 }
-SK.sabah = { init, start, stop, tick, target, hud, bounds: [-13, 118, 14, 43.6], get on() { return on; }, get fed() { return fed; }, get late() { return Math.max(0, t - 160); }, get how() { return how || 'yaya'; },
+SK.sabah = { init, start, open, trafik: dt => { tick(dt); }, stop, tick, target, hud, bounds: [-13, 118, 14, 43.6], get on() { return on; }, get fed() { return fed; }, get late() { return Math.max(0, t - 160); }, get how() { return how || 'yaya'; },
   get test() { return { t, bagOn, fed, out, door, ride, light, bus, dad, V, yaya: yaya(), busHere: busHere(), cat, walkers, pets, say }; }, zaman(v) { t = v; } };
 }

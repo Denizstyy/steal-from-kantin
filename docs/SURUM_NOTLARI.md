@@ -1,3 +1,12 @@
+# V7.0: veli, kaçış ve çarşı
+
+- Bir günde ikinci uyarını alınca, iki derste yok yazılınca ya da sokakta yakalanınca velin okula çağrılır. Annen veya baban yürüyerek gelir, müdür odasında seni bekler.
+- Görüşmede üç cevap var: özür dilemek bir uyarını siler ama harçlıktan keser, inkâr etmek yarı yarıya tutar, "Karnım açtı" harçlık getirir ama uyarılar kalır. Bekletirsen ceza artar, çantandaki eşyalar gider.
+- Ertesi sabah evde bunun lafı olur.
+- Bahçe duvarındaki kasalardan atlayıp okuldan kaçılır, aynı yerden dönülür. Okul saati işlemeye devam eder. Sokakta müdür yardımcısı dolaşır.
+- Ece, Can ve Elif seninle gelir. Fırın, bakkal ve kırtasiyede cüzdanındaki parayla alışveriş yapılır. Üçüne de istediğini alırsan seni bir yakalanmadan kurtarırlar.
+- Ek mesaiye bir yan görev eklendi. Eski kayıtlar aynen çalışır.
+
 # V6.0: evden okula
 
 - Gün artık evde başlar: odandan çantanı alır, istersen kahvaltı yapar, kapıdan çıkarsın. Kahvaltı o gün 2 saniye daha uzun koşturur.
