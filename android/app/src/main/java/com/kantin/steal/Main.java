@@ -17,7 +17,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
-/** Oyunu uygulama paketindeki dosyalardan açan tek ekran. İnternet izni yoktur. */
+/** Oyunu uygulama paketindeki dosyalardan açan tek ekran. İnternet yalnızca arkadaşlarla oynarken kullanılır (js/ag.js). */
 public class Main extends Activity {
     private static final String TAG = "Kantin";
     private static final String HOME = "file:///android_asset/index.html";

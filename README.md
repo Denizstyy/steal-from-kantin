@@ -21,13 +21,16 @@ curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/ku
 ```
 
 ## Android
-[Steal-from-Kantin-v7.0.apk](release/Steal-from-Kantin-v7.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+[Steal-from-Kantin-v8.0.apk](release/Steal-from-Kantin-v8.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
 
 ## Windows ve diğerleri
 Depoyu zip olarak indir, `source/index.html` dosyasını Chrome, Edge veya Firefox'ta aç.
 
+## Arkadaşlarla oyna
+Ana menüden "Arkadaşlarla oyna" seçilir, biri oda kurup kodu söyler. En çok 4 kişi, hepsinde aynı sürüm. İnternet gerekir; cihazlar birbirine doğrudan bağlanır, tanıştırma için ücretsiz PeerJS sunucusu kullanılır.
+
 ## Kontroller
-WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur
+WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur · T seslen (arkadaşlarla)
 
 ## Klasörler
 | Klasör | İçinde ne var |

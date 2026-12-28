@@ -1,3 +1,13 @@
+# V8.0: arkadaşlarla oyna
+
+- Ana menüde "Arkadaşlarla oyna": biri oda kurar, 5 harflik kodu söyler, en çok 4 kişi aynı okulda oynar. Android, Linux ve bilgisayar sürümü birbirine bağlanabilir, herkeste aynı sürüm olmalı.
+- Hedef, süre, raflar ve uyarılar ortaktır. Her ek arkadaş hedefi yüzde 60 artırır, bir uyarı hakkı ekler. Gün ilerlemesi kurucunun kaydında kalır, herkes koyduğu eşyanın parasını kendi cüzdanına alır.
+- Arkadaşına eşya verebilir, hazır sözlerle seslenebilir, ıslıkla görevliyi yanına çekebilirsin (T tuşu ya da "Seslen" düğmesi). Yazılı sohbet yoktur.
+- Derste herkesin ayrı sırası vardır, öğretmen herkese sorar.
+- Kurucu odadan çıkarsa oda kapanır.
+- claude.ai bağlantısındaki sürümde bu mod çalışmaz: o sayfa cihazların birbirine bağlanmasına izin vermez.
+- Android uygulaması artık internet izni ister; yalnızca bu mod kullanır.
+
 # V7.0: veli, kaçış ve çarşı
 
 - Bir günde ikinci uyarını alınca, iki derste yok yazılınca ya da sokakta yakalanınca velin okula çağrılır. Annen veya baban yürüyerek gelir, müdür odasında seni bekler.

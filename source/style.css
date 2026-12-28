@@ -40,7 +40,7 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 .card .btns{position:sticky;bottom:-24px;background:var(--board);padding:8px 0 6px}
 .money{font:400 22px "Paytone One";color:#ffd34a}
 @media(max-width:560px){.shop{grid-template-columns:minmax(0,1fr)}.title{background:linear-gradient(0deg,#1d3a31f7 36%,#1d3a3100 62%);justify-content:flex-end}#strikes{top:64px;right:16px}#eye{top:66px}#prompt{top:54%}#stick{bottom:92px}#tact{bottom:136px}#trun{bottom:100px}#tcro{bottom:238px}#touch button{font-size:16px}#goal{width:190px}#bag div{width:40px;height:40px}}
-@media(max-height:460px){#floors{top:126px}#msg{font-size:20px;top:22%}.card{gap:9px;padding:12px 18px 14px;border-width:6px}.title{gap:10px}#stick{bottom:24px;left:28px}#tact{bottom:60px}#trun{bottom:24px}#tcro{bottom:156px}.title p{font-size:14px}h1{font-size:42px}.card .btns{bottom:-2px}}
+@media(max-height:460px){#floors{top:126px}#msg{font-size:20px;top:31%}.card{gap:9px;padding:12px 18px 14px;border-width:6px}.title{gap:10px}#stick{bottom:24px;left:28px}#tact{bottom:60px}#trun{bottom:24px}#tcro{bottom:156px}.title p{font-size:14px}h1{font-size:42px}.card .btns{bottom:-2px}}
 
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#1a0d0466 100%)}
 #hud,#ui{z-index:2}#fade,#hurt{z-index:3}
@@ -81,3 +81,12 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 .yolcu #stick,.yolcu #trun,.yolcu #tjmp,.yolcu #tcro,.yolcu #tact.dim,.yolcu #cross{visibility:hidden}.sabah #say::after{display:none}@media(max-height:460px){.sabah #msg{top:36%}}
 .sabah #say{max-width:min(86vw,440px)}
 .talk.sec{cursor:default}.sec .btns{flex-direction:column;align-items:stretch;margin-top:8px;gap:8px}.sec .btns button{font-size:17px;min-height:44px;padding:8px 14px}.carsi{grid-template-columns:minmax(0,1fr)}
+
+/* arkadaşlarla oynama */
+#adlar{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}.ad{position:absolute;left:0;top:0;opacity:0;text-align:center;font-weight:700;font-size:14px;line-height:1.15;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}.ad b{display:block;font:400 15px/1.1 "Paytone One"}.ad span{font-size:13px;color:#fff}.ad.laf span{display:inline-block;margin-top:3px;padding:3px 10px;border-radius:10px;background:#fff;color:#251712;text-shadow:none;font-size:15px}
+#floors i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:5px;border:1.5px solid #0009}
+#blaf{right:14px;top:66px;min-height:40px;padding:8px 14px;font-size:15px;pointer-events:auto;touch-action:none}#laflar{right:14px;top:114px;display:grid;gap:6px;pointer-events:auto}#laflar button{min-height:42px;padding:7px 14px;font-size:15px;text-align:left;touch-action:none}
+.oda label{display:grid;gap:4px;font-weight:700}.oda input{font:700 18px "Baloo 2",sans-serif;min-height:46px;min-width:0;padding:6px 12px;border:0;border-radius:10px;background:var(--cream);color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}.oda input:focus-visible{outline:3px solid var(--mus)}.iki{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#o-kod{width:120px;text-transform:uppercase;letter-spacing:.12em;text-align:center}#o-kod::placeholder{text-transform:none;letter-spacing:0}
+.uy{color:#ffc06a;font-weight:700}.uy:empty{display:none}.oda a{color:#ffd34a}.kod{font:400 52px/1 "Paytone One";letter-spacing:.14em;color:#ffd34a;user-select:text;-webkit-user-select:text}.kisi{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}.kisi i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+@media(max-width:560px){#blaf{top:108px}#laflar{top:156px}}
+@media(max-height:460px){#blaf{top:62px}#laflar{top:12px;right:124px;grid-template-columns:auto auto}.kod{font-size:40px}}

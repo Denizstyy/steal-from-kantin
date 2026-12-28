@@ -18,6 +18,8 @@
 | `sabah.js` | Evden okula: çanta, kahvaltı, servis, araba, trafik, saat. Bitince `game.js` içindeki `arrive` okul gününü başlatır |
 | `veli.js` | Velinin çağrılması, gelişi, müdür odası görüşmesi |
 | `firar.js` | Okuldan kaçış, arkadaşlar, dükkânlar, sokaktaki müdür yardımcısı. Trafik için `sabah.js` kullanılır |
+| `ag.js` | Oda kodu ve bağlantı (WebRTC, PeerJS). Oyun kuralı bilmez |
+| `takim.js` | Çok oyunculu: oda ekranı, arkadaş modelleri, mesajlar. Kurucu okulu yürütür, katılan yalnızca kendi hareketini yollar |
 | `scare.js` | Jumpscare gösterimi, günlük sınır ve bekleme |
 | `game.js` | Oyun döngüsü, oyuncu, görevliler, arayüz, girdiler |
 
@@ -33,8 +35,11 @@
 - **Yeni etkinlik:** `extraEvents` listesine eşya ve çarpan.
 - **Yeni dil:** `i18n.js` içindeki `DICT`e sözlük ekle, `settings.js` içindeki dil listesine yaz.
 
+## Çok oyunculu
+Kurucu yıldızın ortasıdır. `0.peerjs.com` yalnızca cihazları tanıştırır, doğrudan bağlanamayanlar PeerJS'in aktarma sunucusundan geçer. Kurucu saniyede 12 kez `d` (süre, görevliler, oyuncular) yollar; eşya, hedef ve uyarı değişince `es` ve `skor`. Katılan `p` (kendi hâli), `al`, `koy`, `ver`, `ses`, `ceza`, `cik` yollar. Gelen her alan sınırlanır, adlar metin olarak yazılır. Görevliler `game.js` içindeki `W` oyuncusuna bakar; tek kişilikte `W` hep `P`dir.
+
 ## Kayıt
 `localStorage` anahtarı V3 ile aynıdır: `steal-from-kantin-1`. Ayarlar `steal-from-kantin-ayar` anahtarındadır. Bozuk kayıt silinmez, `-bozuk` ekiyle kopyalanır ve oyun yeni kayıtla açılır. "Yeni oyun" yalnızca oyun kaydını siler.
 
 ## Android kabuğu
-Tek etkinlik, tek WebView. Uygulama hiçbir izin istemez (internet dahil). Cihaz dosyalarına ve içerik sağlayıcılara erişim kapalıdır, paket dışındaki adresler açılmaz. Uygulama arkaya geçince oyun duraklar. WebView çizim süreci kapanırsa oyun üç kez yeniden açılır; yine olmazsa açıklama gösterilir. JavaScript hataları `adb logcat -s Kantin` ile görülür.
+Tek etkinlik, tek WebView. Tek izin internettir, yalnızca "Arkadaşlarla oyna" kullanır. Cihaz dosyalarına ve içerik sağlayıcılara erişim kapalıdır, paket dışındaki adresler açılmaz. Uygulama arkaya geçince oyun duraklar. WebView çizim süreci kapanırsa oyun üç kez yeniden açılır; yine olmazsa açıklama gösterilir. JavaScript hataları `adb logcat -s Kantin` ile görülür.

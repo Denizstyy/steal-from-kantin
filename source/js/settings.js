@@ -18,7 +18,7 @@ SK.settings = {
       <div><button id="s-tut" class="quiet">${T('Öğreticiyi yeniden göster')}</button></div><p class="diag" id="diag"></p><div class="btns"><button id="go" class="red">${T('Tamam')}</button></div></div>`);
     document.getElementById('diag').textContent = G.diag();
     for (const [id, k] of [['s-m', 'music'], ['s-s', 'sfx'], ['s-t', 'sensT'], ['s-f', 'sensM'], ['s-b', 'btn']]) { const e = document.getElementById(id); e.oninput = () => { s[k] = +e.value; document.getElementById(id + 'o').textContent = '%' + Math.round(s[k] * 100); save(); }; if (k === 'sfx') e.onchange = () => G.sound('grab'); }
-    document.querySelectorAll('.set [data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; s[k] = k === 'left' || k === 'scare' ? v === 'true' : v; if (k === 'lang') SK.setLang(v); save(); const y = document.getElementById('ui').scrollTop; SK.settings.open(G, back); document.getElementById('ui').scrollTop = y; });
+    document.querySelectorAll('.set [data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; s[k] = k === 'left' || k === 'scare' ? v === 'true' : v; if (k === 'lang') { SK.setLang(v); SK.takim.yaz(); } save(); const y = document.getElementById('ui').scrollTop; SK.settings.open(G, back); document.getElementById('ui').scrollTop = y; });
     G.on('go', back); G.on('s-tut', () => { G.save.tut = false; G.persist(); document.getElementById('s-tut').textContent = T('Sonraki günde gösterilecek'); });
   }
 };

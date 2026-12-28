@@ -2,6 +2,7 @@
 | Parça | Lisans | Kaynak |
 |---|---|---|
 | three.js 0.180 | MIT, © 2010-2025 three.js authors | https://github.com/mrdoob/three.js |
+| PeerJS 1.5.5 | MIT, © 2015 Michelle Bu ve Eric Zhang | https://github.com/peers/peerjs |
 | Paytone One | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Paytone+One |
 | Baloo 2 | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Baloo+2 |
 
