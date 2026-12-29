@@ -32,10 +32,9 @@ jobs:
 
       - name: Read app version
         id: version
-        working-directory: linux
         shell: pwsh
         run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $version = (Get-Content linux/package.json | ConvertFrom-Json).version
           "value=$version" >> $env:GITHUB_OUTPUT
 
       - name: Build Windows installer
