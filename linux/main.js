@@ -3,7 +3,7 @@ const { app, BrowserWindow, Menu, session, dialog, shell } = require('electron')
 const { autoUpdater } = require('electron-updater');
 const RELEASES = 'https://github.com/Denizstyy/steal-from-kantin/releases/latest';
 const RELEASE_API = 'https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest';
-let updaterBusy = false;
+let updaterBusy = false, win;
 const OYUN = path.join(__dirname, 'source', 'index.html');
 
 async function linuxPackageUpdateCheck() {
@@ -51,7 +51,6 @@ function setupUpdater() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  let win;
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
