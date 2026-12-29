@@ -516,11 +516,19 @@ async function boot() {
   await step(75, 'Tostlar hazırlanıyor…'); makeIcons(); Q.start(gun()); stockAll(); makeGuards(); makeStuds(); { const g = SK.face('iskelet'); g.position.set(5.35, 4, 9.6); g.rotation.y = -2.4; g.material = SK.charMat; SK.floorsG[1].add(g); ghost = SK.face('golge'); ghost.visible = false; scene.add(ghost); } O.board(SK.board, null); quality(); SK.settings.apply(G); M.init({ P, cam, scene, msg, S, fade: cb => fade(() => { st = 'play'; cb(); }), crowd: () => level === 'low' ? 3 : 6, extra: () => FR.out ? [...FR.friends, FR.guard] : [] });
   TK.init({ P, scene, G, S, msg, pop, proj, put, caught, title, startDay: () => startDay(), spots, guards: () => guards, gunAdi: dayName, aliyor: () => aliyor(P), came: () => !!(les && les.came), yer: () => CAP[save.bag] - bag.length, sonCiz: () => sonKart && sonKart(), koptu: title, koltuk,
     get st() { return st; }, get save() { return save; }, get bag() { return bag; }, get time() { return time; }, set time(v) { time = v; }, get earned() { return earned; }, get strikes() { return strikes; }, get adet() { return bankedAll; },
+    phoneReceive: (from, kind, data) => window.dispatchEvent(new CustomEvent('sfk-phone', { detail: { from, kind, data } })),
     esc: t => { const d = document.createElement('i'); d.textContent = t; return d.innerHTML; }, menu() { st = 'title'; view = D.view.bahce; }, sesim: r => noise(P.x, P.y, P.z, r), noise(r, n) { W = r; noise(r.x, r.y, r.z, n); W = P; },
     skor(e, s, a) { earned = e; strikes = s; bankedAll = a; hudTop(); }, kazan(v, n) { earned += v; bankedAll += n; hudTop(); }, ceza(n) { strikes = Math.max(0, strikes + n); hudTop(); TK.skor(); if (strikes >= SINIR()) endDay(false, dolduT(), 2); },
     bitir() { if (earned >= quota(gun())) endDay(true, '', 0); }, son(ok, n) { endDay(ok, n === 2 ? dolduT() : T('Zil çaldı!'), n); }, soru() { if (st === 'play' && P.seat && les && !les.cur && les.asked < les.qs.length) ask(); },
     verildi(id, ad) { if (bag.length >= CAP[save.bag]) return false; bag.push(id); hudBag(); S.grab(); msg(ad ? T('{0} sana {1} verdi.', ad, T(SK.items[id].name)) : T('Eşya sana geri geldi.'), 2.4); return true; },
     geri(id) { const i = bag.lastIndexOf(id); if (i < 0) return; bag.splice(i, 1); hudBag(); S.no(); msg(T('Arkadaşın senden önce aldı!')); } });
+  SK.phone = {
+    get money() { return save.money; },
+    get upgrades() { return D.upgrades.map(([k, n]) => ({ key: k, name: T(n), level: save[k], price: C.up[k][save[k]], detail: UPT[k](save[k]) })); },
+    buy(k) { if (!D.upgrades.some(x => x[0] === k)) return { ok: false, message: 'Geçersiz yükseltme.' }; const p = C.up[k][save[k]]; if (p === undefined) return { ok: false, message: 'Bu yükseltme zaten tamamlandı.' }; if (save.money < p) return { ok: false, message: 'Yeterli paran yok.' }; save.money -= p; save[k]++; store(); S.bank(2); return { ok: true, message: T('{0} yükseltildi!', T(D.upgrades.find(x => x[0] === k)[1])) }; },
+    get playing() { return st === 'play' && TK.on; },
+    get inGame() { return st === 'play'; }
+  };
   { const f = cb => fade(() => { st = 'play'; cb(); }), base = { P, scene, S, T, G, msg, say, sees, cone, fade: f, quest: n => quest(n), persist: store, get save() { return save; } };
     VL.init({ P, scene, S, G, msg, say, go, fade: f, get save() { return save; }, reason: () => veliWhy, emptyBag: () => { const n = bag.length; bag = []; return n; }, done: meetDone });
     FR.init({ ...base, get save() { return save; }, caught, feed: () => { fed = true; }, seen: () => { for (const g of guards) if (Math.abs(g.y - P.y) < 2 && sees(g) > 0) { setChase(g); msg(T('Kaçarken görüldün!')); return true; } return false; }, newGuard: (...a) => { const g = guard(...a); guards.pop(); return g; }, dropGuard: g => { scene.remove(g.m, g.cone); }, enterShop: () => { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, leaveShop: resume }); } await step(100, 'Hazır!');
