@@ -47,7 +47,7 @@ function kurucuMesaj(id, m) {
     if (u) return; if (m.v !== SK.cfg.version) { A.bir(id, { k: 'red', n: 'surum', v: SK.cfg.version }); return A.at(id); } const bos = [1, 2, 3].slice(0, C.max - 1).find(s => !uyeler.some(q => q.slot === s)); if (!bos) { A.bir(id, { k: 'red', n: 'dolu' }); return A.at(id); }
     uyeler.push({ id, slot: bos, ad: A.temizAd(m.a) || T('Oyuncu {0}', bos + 1) }); A.bir(id, { k: 'tam', s: bos, l: liste(), rp: roleplay, hr: hostRole }); duyur(); if (on) { A.bir(id, baslat()); K.msg(T('{0} oyuna katıldı!', uye(bos).ad)); } return;
   }
-  if (!u) return; const r = uye(u.slot); if (m.k === 'laf') { lafAl(u.slot, m.i); return A.herkese({ k: 'laf', s: u.slot, i: m.i }, id); }
+  if (!u) return; const r = uye(u.slot); if (m.k === 'ph') { const to = sayi(m.to, 0, 3) | 0; if (to === 0) K.phoneReceive(u.slot, String(m.kind || 'msg'), m.data || {}); else { const target = uyeler.find(q => q.slot === to); if (target) A.bir(target.id, { k: 'ph', from: u.slot, kind: m.kind, data: m.data || {} }); } return; } if (m.k === 'laf') { lafAl(u.slot, m.i); return A.herkese({ k: 'laf', s: u.slot, i: m.i }, id); }
   if (!on) return;
   if (m.k === 'p') halAl(r, m.h);
   else if (m.k === 'al') { const s = K.spots[m.i]; if (!s) return; if (s.item && s.item === m.id) K.put(s, null); else A.bir(id, { k: 'geri', id: m.id }); }
@@ -79,6 +79,7 @@ function katilanMesaj(m) {
   if (m.k === 'tam') { ben = sayi(m.s, 1, 3, 1) | 0; oda = true; durum = ''; roleplay = m.rp === true; hostRole = ['kantinci','mudur','ogretmen'].includes(m.hr) ? m.hr : 'kantinci'; }
   if (m.k === 'tam' || m.k === 'pl') { const l = Array.isArray(m.l) ? m.l.slice(0, 4) : []; uyeler = l.map(u => ({ slot: sayi(u && u.s, 0, 3) | 0, ad: A.temizAd(u && u.a) || '?' })); for (const s in R) if (!uyeler.some(u => u.slot === +s)) sil(s); for (const u of uyeler) if (u.slot !== ben) uye(u.slot).ad = u.ad; K.koltuk(); return ciz(); }
   if (m.k === 'laf') return lafAl(sayi(m.s, 0, 3) | 0, m.i);
+  if (m.k === 'ph') { K.phoneReceive(sayi(m.from, 0, 3) | 0, String(m.kind || 'msg'), m.data || {}); return; }
   if (m.k === 'bas') { roleplay = m.rp === true; hostRole = ['kantinci','mudur','ogretmen'].includes(m.hr) ? m.hr : 'kantinci'; gun = sayi(m.gun, 0, 9999) | 0; kat = sayi(m.kat, 1, 4, 1); kisi = sayi(m.kisi, 1, 4, 1) | 0; on = true; for (const s in R) R[s].ilk = true; K.startDay(); K.time = sayi(m.t, 0, 999); if (Array.isArray(m.e)) K.spots.forEach((s, i) => { const id = m.e[i]; K.put(s, id && Object.prototype.hasOwnProperty.call(SK.items, id) ? id : null); }); return K.skor(...skorOku(m.sk)); }
   if (!on) return;
   if (m.k === 'd') durumAl(m);
@@ -148,6 +149,7 @@ SK.takim = {
   esya(i, id) { if (on && kurucu() && !kes) A.herkese({ k: 'es', i, id: id || 0 }); },
   al(i, id) { A.yolla({ k: 'al', i, id }); }, koy(v, n) { A.yolla({ k: 'koy', v, n }); }, kazandim(v) { puan[ben] += v; skor(); }, get puan() { return puan; }, ses(r) { A.yolla({ k: 'ses', r }); }, ceza(n) { A.yolla({ k: 'ceza', n }); }, cik() { A.yolla({ k: 'cik' }); }, soru() { A.herkese({ k: 'soru' }); }, son(ok, n) { A.herkese({ k: 'son', ok, n }); },
   yakala(r, g) { const u = uyeler.find(q => q.slot === r.slot); r.dok = 3; if (u) A.bir(u.id, { k: 'yak', g: K.guards().indexOf(g) }); },
-  ver(slot, id) { if (kurucu()) ver(0, slot, id); else A.yolla({ k: 'ver', s: slot, id }); }
+  ver(slot, id) { if (kurucu()) ver(0, slot, id); else A.yolla({ k: 'ver', s: slot, id }); },
+  phoneSend(to, kind, data) { to = sayi(to, 0, 3) | 0; if (kurucu()) { if (to === 0) K.phoneReceive(0, kind, data || {}); else { const u = uyeler.find(q => q.slot === to); if (u) A.bir(u.id, { k: 'ph', from: 0, kind, data: data || {} }); } } else A.yolla({ k: 'ph', to, kind, data: data || {} }); }
 };
 }
