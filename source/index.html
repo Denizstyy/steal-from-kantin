@@ -28,26 +28,32 @@
 <main id="ui"><div id="load"><div id="ltxt">Okul açılıyor…</div><div class="bar"><i id="lbar"></i></div></div></main>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  let reloading = false;
+  let reloading = false, offered = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!reloading) { reloading = true; location.reload(); }
   });
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-      const check = () => reg.update().catch(() => {});
-      check();
-      setInterval(check, 5 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      const offer = worker => {
+        if (!worker || offered) return;
+        offered = true;
+        const apply = confirm('Steal from Kantin için yeni güncelleme hazır. Şimdi yeniden başlatılsın mı? Oyun kayıtların korunur.');
+        if (apply) worker.postMessage('SKIP_WAITING');
+        else offered = false;
+      };
+      if (reg.waiting) offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const worker = reg.installing;
         if (!worker) return;
         worker.addEventListener('statechange', () => {
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-            worker.postMessage('SKIP_WAITING');
-          }
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker);
         });
       });
+      const check = () => reg.update().catch(() => {});
+      check();
+      setInterval(check, 10 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     } catch (_) {}
   });
 }
