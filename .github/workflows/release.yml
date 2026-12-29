@@ -32,6 +32,7 @@ jobs:
 
       - name: Read app version
         id: version
+        working-directory: linux
         shell: pwsh
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
