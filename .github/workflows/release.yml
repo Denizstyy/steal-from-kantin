@@ -1,6 +1,7 @@
 name: Publish self-updating releases
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
@@ -73,7 +74,8 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease
           mkdir -p ../release-assets
-          cp app/build/outputs/apk/release/app-release.apk ../release-assets/Steal-from-Kantin-${GITHUB_REF_NAME#v}.apk
+          VERSION=$(grep -o "version: '[0-9.]*'" ../source/js/config.js | cut -d"'" -f2)
+          cp app/build/outputs/apk/release/app-release.apk ../release-assets/Steal-from-Kantin-v${VERSION}.apk
       - name: Attach Android APK to release
         if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
