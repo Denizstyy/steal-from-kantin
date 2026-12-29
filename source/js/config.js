@@ -1,7 +1,7 @@
 // Oyun dengesi ve grafik ayarlarının tek merkezi. Sayı değiştirmek için yalnızca bu dosyaya bak.
 window.SK = window.SK || {};
 SK.cfg = {
-  version: '8.3',
+  version: '8.4',
   test: /[?&]test\b/.test(location.search),   // yalnızca testlerde: SK.game açılır
 
   // plan: günün akışı, ['t' teneffüs | 'd' ders, saniye]; toplamı len olmalı
