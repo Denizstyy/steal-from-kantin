@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Steal from Kantin</title>
 <meta name="claude:search" content="Steal from Kantin: birinci şahıs 3D okul ve gizlilik oyunu. Üç katlı bir Türk okulunda teneffüste kantinden tost ve kola aşırır, zil çalınca 10-B'de derse girip soruları yanıtlar, öğretmen tahtaya dönünce sıralardan eşya alırsın. Müdür odası, kütüphane, laboratuvar, spor salonu ve karanlık depo gezilir; jumpscare'ler ayarlardan kapanır. Bilgisayar ve telefon kontrolü, Türkçe ve İngilizce.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d3a31"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Steal from Kantin">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css"></head><body>
 <canvas id="gl"></canvas>
 <div id="hud" hidden>
@@ -24,6 +26,7 @@
 </div>
 <div id="adlar"></div><div id="vig"></div><div id="fade"></div><div id="hurt"></div>
 <main id="ui"><div id="load"><div id="ltxt">Okul açılıyor…</div><div class="bar"><i id="lbar"></i></div></div></main>
+<script>if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
 <script>function yok(s){document.getElementById('ltxt').textContent='Oyun dosyası yüklenemedi: '+s.getAttribute('src')+'. Uygulamayı kapatıp yeniden aç.'}</script>
 <script src="js/config.js" onerror="yok(this)"></script><script src="js/system.js" onerror="yok(this)"></script><script src="js/i18n.js" onerror="yok(this)"></script><script src="js/data.js" onerror="yok(this)"></script><script src="js/save.js" onerror="yok(this)"></script>
 <script src="lib/three.js" onerror="yok(this)"></script><script src="js/world.js" onerror="yok(this)"></script><script src="js/models.js" onerror="yok(this)"></script><script src="js/audio.js" onerror="yok(this)"></script>
