@@ -21,8 +21,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: linux/package-lock.json
 
       - name: Prepare game files
         shell: pwsh
@@ -30,7 +28,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: linux
-        run: npm ci
+        run: npm install
 
       - name: Build and publish Windows installer
         working-directory: linux
