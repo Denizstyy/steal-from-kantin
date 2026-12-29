@@ -26,7 +26,7 @@ function cizR(dt) {
   const k = Math.min(1, dt * 11), P = K.P;
   for (const s in R) {
     const r = R[s], ox = r.x, oz = r.z; r.t += dt; r.dok -= dt; r.lafT -= dt; r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; r.z += (r.tz - r.z) * k; r.yaw += Math.atan2(Math.sin(r.tyaw - r.yaw), Math.cos(r.tyaw - r.yaw)) * k;
-    const v = dt > 0 ? Math.hypot(r.x - ox, r.z - oz) / dt : 0; r.sp += (v - r.sp) * Math.min(1, dt * 9); const gor = !r.ilk && !r.hidden && r.t < 6 && Math.abs(r.y - P.y) < 4.5; r.m.visible = gor;
+    const v = dt > 0 ? Math.hypot(r.x - ox, r.z - oz) / dt : 0; r.sp += (v - r.sp) * Math.min(1, dt * 9); const hostIsRiza = r.slot === 0 && roleplay && hostRole === 'kantinci'; const gor = !hostIsRiza && !r.ilk && !r.hidden && r.t < 6 && Math.abs(r.y - P.y) < 4.5; r.m.visible = gor;
     if (gor) { r.m.position.set(r.x, r.y + r.h + (r.seat ? .45 - .84 + .03 : 0), r.z); r.m.rotation.y = r.seat ? -Math.PI / 2 : r.yaw + Math.PI; r.m.scale.y = 1 - r.cr * .3; r.m.userData.anim(dt, r.seat ? 0 : r.sp > .25 ? r.sp : 0, r.seat ? 'sit' : r.al ? 'work' : ''); }
     const d = Math.hypot(r.x - P.x, r.z - P.z), e = r.e; if (r.ilk || K.st !== 'play' || Math.abs(r.y - P.y) > 3 || d < .8) { e.style.opacity = 0; continue; }
     const l = r.lafT > 0 ? T(r.laf) : ''; if (e.firstChild.textContent !== r.ad) e.firstChild.textContent = r.ad; const t = l || (r.t > 4 ? T('bağlantı bekleniyor') : r.hidden ? T('saklanıyor') : d > 6 ? Math.round(d) + ' m' : ''); if (e.lastChild.textContent !== t) e.lastChild.textContent = t; e.classList.toggle('laf', !!l); K.proj(e, r.x, r.y + r.h + 2.2 - r.cr * .5 - (r.seat ? .4 : 0), r.z, false);
@@ -142,7 +142,7 @@ function init(k) {
 function yaz() { [...$('laflar').children].forEach((b, i) => b.textContent = (document.body.classList.contains('touch') ? '' : i + 1 + '. ') + T(LAFD[i])); }
 SK.takim = {
   init, tick, ekran, birak, macBitti, basla, seslen, panelAc, kisiler, yaz, skor, uye: s => R[s], renk: RENK,
-  get on() { return on; }, get oda() { return oda; }, get kurucu() { return !on && !oda || kurucu(); }, get misafir() { return on && !kurucu(); }, get gun() { return gun; }, get kat() { return kat; }, get kisi() { return kisi; }, get ben() { return ben; }, get panel() { return panel; }, get uyeler() { return uyeler; }, get roleplay() { return roleplay; }, get hostRole() { return hostRole; }, get oyuncuRolu() { return roleplay ? (ben === 0 ? hostRole : 'ogrenci') : ''; }, get digerleri() { return Object.values(R); },
+  get on() { return on; }, get oda() { return oda; }, get kurucu() { return !on && !oda || kurucu(); }, get misafir() { return on && !kurucu(); }, get gun() { return gun; }, get kat() { return kat; }, get kisi() { return kisi; }, get ben() { return ben; }, get panel() { return panel; }, get uyeler() { return uyeler; }, get roleplay() { return roleplay; }, get hostRole() { return hostRole; }, get kantinciKontrol() { return on && roleplay && kurucu() && hostRole === 'kantinci'; }, get oyuncuRolu() { return roleplay ? (ben === 0 ? hostRole : 'ogrenci') : ''; }, get digerleri() { return Object.values(R); },
   // görevlinin bakabileceği uzaktaki oyuncular
   hedefler: () => Object.values(R).filter(r => r.on && !r.out && !r.ilk && r.t < 2.5 && r.dok <= 0),
   esya(i, id) { if (on && kurucu() && !kes) A.herkese({ k: 'es', i, id: id || 0 }); },
