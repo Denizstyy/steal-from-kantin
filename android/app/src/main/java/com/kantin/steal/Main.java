@@ -2,6 +2,9 @@ package com.kantin.steal;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
@@ -15,6 +18,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.widget.TextView;
 
 /** Oyunu uygulama paketindeki dosyalardan açan tek ekran. İnternet yalnızca arkadaşlarla oynarken kullanılır (js/ag.js). */
@@ -30,6 +37,69 @@ public class Main extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         openGame();
+        checkForUpdate();
+    }
+
+
+    // Yerel APK, yalnızca aynı imzalama anahtarıyla yayımlanan yeni APK'yı teklif eder.
+    private void checkForUpdate() {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("User-Agent", "Steal-from-Kantin-Android-Updater");
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                if (connection.getResponseCode() != 200) return;
+                java.io.InputStream in = connection.getInputStream();
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[4096]; int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                in.close();
+                JSONObject release = new JSONObject(out.toString("UTF-8"));
+                String latest = release.optString("tag_name", "").replaceFirst("^v", "");
+                if (compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return;
+                JSONArray assets = release.optJSONArray("assets");
+                String apkUrl = null;
+                if (assets != null) for (int i = 0; i < assets.length(); i++) {
+                    JSONObject asset = assets.getJSONObject(i);
+                    String name = asset.optString("name", "");
+                    if (name.toLowerCase().endsWith(".apk") && name.contains("Steal-from-Kantin")) {
+                        apkUrl = asset.optString("browser_download_url", null); break;
+                    }
+                }
+                if (apkUrl == null || apkUrl.isEmpty()) return;
+                final String version = latest, download = apkUrl;
+                runOnUiThread(() -> new AlertDialog.Builder(this)
+                    .setTitle("Güncelleme bulundu")
+                    .setMessage("Steal from Kantin " + version + " sürümü hazır. Güncelleme sayfasını açalım mı?")
+                    .setNegativeButton("Daha sonra", (d, w) -> d.dismiss())
+                    .setPositiveButton("İndir", (d, w) -> {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(download));
+                        startActivity(intent);
+                    }).show());
+            } catch (Exception e) {
+                Log.w(TAG, "güncelleme kontrolü yapılamadı: " + e.getMessage());
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private int compareVersions(String a, String b) {
+        String[] x = a.split("[.+-]"), y = b.split("[.+-]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? parseVersionPart(x[i]) : 0;
+            int q = i < y.length ? parseVersionPart(y[i]) : 0;
+            if (p != q) return p - q;
+        }
+        return 0;
+    }
+
+    private int parseVersionPart(String value) {
+        try { return Integer.parseInt(value); } catch (Exception e) { return 0; }
     }
 
     @SuppressLint("SetJavaScriptEnabled") // Yalnızca paketin içindeki kendi kodumuz çalışır.
