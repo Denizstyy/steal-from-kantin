@@ -1,0 +1,42 @@
+name: Linux Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'source/**'
+      - 'linux/**'
+      - '.github/workflows/linux-build.yml'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: linux/package.json
+      - name: Prepare game files
+        run: |
+          rm -rf linux/source
+          cp -r source linux/source
+      - name: Install dependencies
+        working-directory: linux
+        run: npm install
+      - name: Build Linux packages
+        working-directory: linux
+        run: npm run build:linux
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Steal-from-Kantin-Linux-v8.3.0
+          path: |
+            linux/dist/*.AppImage
+            linux/dist/*.deb
+          if-no-files-found: error
+          retention-days: 90
