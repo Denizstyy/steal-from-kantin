@@ -17,8 +17,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: linux/package.json
       - name: Prepare game assets
         shell: pwsh
         run: Copy-Item -Path source -Destination linux/source -Recurse -Force
