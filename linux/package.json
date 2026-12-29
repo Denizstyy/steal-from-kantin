@@ -1,7 +1,49 @@
 {
   "name": "steal-from-kantin",
   "productName": "Steal from Kantin",
-  "version": "8.2.0",
+  "version": "8.3.0",
+  "description": "3D okul gizlilik ve çok oyunculu roleplay oyunu",
   "main": "main.js",
-  "private": true
+  "private": true,
+  "scripts": {
+    "build:win": "electron-builder --win nsis",
+    "build:win:portable": "electron-builder --win portable",
+    "build:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.denizstyy.stealfromkantin",
+    "productName": "Steal from Kantin",
+    "asar": true,
+    "files": [
+      "main.js",
+      "package.json",
+      "source/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Steal-from-Kantin-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game"
+    }
+  }
 }

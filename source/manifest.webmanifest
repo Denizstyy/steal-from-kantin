@@ -1,0 +1,19 @@
+{
+  "name": "Steal from Kantin",
+  "short_name": "Kantin",
+  "description": "3D okul gizlilik oyunu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d3a31",
+  "theme_color": "#1d3a31",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
