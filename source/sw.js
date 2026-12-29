@@ -1,7 +1,7 @@
 const CACHE = 'steal-from-kantin-pwa-v3';
 const CORE = ['./', './index.html', './style.css', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => { if (!self.registration.active) return self.skipWaiting(); }));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('steal-from-kantin-pwa-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
