@@ -10,6 +10,7 @@ if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
 
 android {
     namespace 'com.kantin.steal'
+    buildFeatures { buildConfig true }
     compileSdk 35
 
     defaultConfig {
