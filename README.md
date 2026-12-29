@@ -34,7 +34,7 @@ npm run build:win
 Kurulum dosyası `linux/dist/` klasörüne çıkar.
 
 ## iPhone ve iPad
-Oyunu HTTPS üzerinden yayımla (GitHub Pages kullanılabilir), iPhone'da Safari ile aç ve Paylaş > Ana Ekrana Ekle'ye dokun. Bu sürüm kurulabilir bir web uygulamasıdır (PWA); App Store'da yayımlanan yerel iOS uygulaması değildir. İlk çevrimdışı açılış için oyunu bir kez internet bağlantısıyla aç.
+GitHub Pages'i etkinleştirmek için depoda Settings > Pages > Deploy from a branch > main > /(root) seç. Site açıldığında ana sayfa otomatik olarak oyuna yönlendirir. iPhone'da siteyi Safari ile aç ve Paylaş > Ana Ekrana Ekle'ye dokun. Bu sürüm kurulabilir bir web uygulamasıdır (PWA); App Store'da yayımlanan yerel iOS uygulaması değildir. İlk çevrimdışı açılış için oyunu bir kez internet bağlantısıyla aç.
 
 ## Diğer bilgisayarlar
 Depoyu zip olarak indir, `source/index.html` dosyasını Chrome, Edge veya Firefox'ta aç.
