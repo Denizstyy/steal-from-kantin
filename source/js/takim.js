@@ -105,7 +105,7 @@ function panelAc(b = !panel) { panel = b && on && K.st === 'play'; if (panel) ya
 
 /* ---------- akış ---------- */
 function tick(dt) {
-  if (!on) return; lafC -= dt; if (panel && K.st !== 'play') panelAc(false); $('blaf').hidden = false; cizR(dt); katlar(); if (!kurucu()) { gorevli(dt); if ((son += dt) > 4 && K.st === 'play') K.msg(T('Kurucu bekleniyor…'), .5); }
+  if (!on) return; const badge = $('rolebadge'); if (badge) { badge.hidden = !roleplay; badge.textContent = roleplay ? (ben === 0 ? ({ kantinci: 'Rol: Kantinci', mudur: 'Rol: Müdür', ogretmen: 'Rol: Öğretmen' }[hostRole] || 'Rol: Kurucu') : 'Rol: Öğrenci') : ''; } lafC -= dt; if (panel && K.st !== 'play') panelAc(false); $('blaf').hidden = false; cizR(dt); katlar(); if (!kurucu()) { gorevli(dt); if ((son += dt) > 4 && K.st === 'play') K.msg(T('Kurucu bekleniyor…'), .5); }
   if ((yT += dt) < 1 / C.hiz) return; yT = 0; if (kurucu()) yayin(); else A.yolla({ k: 'p', h: hal() });
 }
 function birak() { const v = oda || A.acik; on = oda = false; roleplay = false; hostRole = 'kantinci'; ben = 0; kat = kisi = 1; uyeler = []; for (const s in R) sil(s); panel = false; $('laflar').hidden = $('blaf').hidden = true; $('floors').dataset.k = ''; $('floors').querySelectorAll('i').forEach(i => i.remove()); A.kapat(); if (v) K.koltuk(); }
