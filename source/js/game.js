@@ -386,8 +386,29 @@ function title() {
   st = 'title'; view = D.view.bahce; A.mode('calm'); unlock(); $('hurt').style.opacity = 0; $('tut').hidden = true; const has = gun() || save.money;
   show(`<section class="title"><h1>Steal from Kantin</h1><p>${T('Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla. Yakalanmadan lobideki dolabına sakla.')}</p>
   <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(gun())) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}<button id="mp">${T('Arkadaşlarla oyna')}</button><button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
+  <div class="btns"><button id="update" class="quiet">Güncellemeleri kontrol et</button><span id="update-status" class="ver" role="status"></span></div>
   <p class="keys">${isTouch() ? T('Çubukla yürü, ekranın diğer yarısını kaydırarak bak. "Çal" düğmesini basılı tut.') : T('WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur')}</p><p class="ver">${SK.set.scare ? T('Jumpscare içerir. Ayarlardan kapatabilirsin.') + '<br>' : ''}v${C.version}${SK.store.ok ? '' : ' · ' + T('Kayıt kapalı: ilerleme saklanamıyor')}</p></section>`, false);
   on('go', enter); on('mp', () => TK.ekran()); on('cfg', () => SK.settings.open(G, title));
+  on('update', async () => {
+    const b = $('update'), status = $('update-status');
+    if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = 'Kontrol ediliyor…'; if (status) status.textContent = '';
+    try {
+      const response = await fetch('https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (!response.ok) throw new Error('GitHub bağlantısı başarısız (' + response.status + ')');
+      const release = await response.json(), latest = String(release.tag_name || '').replace(/^v/, '');
+      const parts = v => String(v).split(/[.+-]/).map(x => Number(x) || 0);
+      const a = parts(latest), c = parts(C.version); let newer = false;
+      for (let i = 0; i < Math.max(a.length, c.length); i++) { if ((a[i] || 0) !== (c[i] || 0)) { newer = (a[i] || 0) > (c[i] || 0); break; } }
+      if (newer) {
+        if (status) status.textContent = 'Yeni sürüm bulundu: ' + latest;
+        const go = confirm('Steal from Kantin ' + latest + ' yayınlandı. Sürüm sayfasını açalım mı?');
+        if (go) window.open('https://github.com/Denizstyy/steal-from-kantin/releases/latest', '_blank', 'noopener');
+      } else if (status) status.textContent = 'Oyun güncel · v' + C.version;
+      if ('serviceWorker' in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {}); }
+    } catch (e) { if (status) status.textContent = 'Kontrol edilemedi: ' + e.message; }
+    finally { if ($('update')) { $('update').disabled = false; $('update').textContent = 'Güncellemeleri kontrol et'; } }
+  });
   on('nw', () => { const b = $('nw'); if (b.dataset.sure) { SK.store.erase(); save = SK.store.fresh(); store(); enter(); } else { b.dataset.sure = 1; b.textContent = T('Kayıt silinsin mi?'); } });
 }
 // sabah: günü evden başlatır; okul kapısına varınca startDay çalışır
