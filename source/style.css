@@ -113,3 +113,56 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 .phone-bubble.mine{background:#315e4c;margin-left:24px}
 #phone-body .phone-send{display:grid;grid-template-columns:1fr auto;gap:7px}
 @media(max-width:560px){#bphone{right:68px;top:64px;min-height:40px}#phone-shell{height:90vh}}
+
+
+/* SFK Phone 2.0 */
+#phone-shell{position:relative;background:linear-gradient(155deg,#14231f,#0b1213 62%);border-color:#090d0e}
+#phone-notch{position:absolute;z-index:2;top:5px;left:50%;transform:translateX(-50%);width:92px;height:17px;border-radius:0 0 12px 12px;background:#090d0e}
+#phone-head{padding:24px 17px 12px;background:linear-gradient(120deg,#234b3c,#172d27)}
+#phone-head>div:first-child{display:grid;gap:3px}#phone-head small{font-size:10px;opacity:.7;letter-spacing:1px}
+#phone-head b{font:700 20px system-ui;letter-spacing:1.5px}#phone-head b span{color:#f6b420}
+.phone-head-actions{display:flex;align-items:center;gap:12px}#phone-signal{font-size:10px;color:#9ce1b6;letter-spacing:2px}
+#phone-close{width:34px;min-height:34px;border-radius:50%;padding:0;background:#ffffff20;color:#fff;font:24px system-ui;box-shadow:none}
+#phone-status{display:flex;justify-content:space-between;padding:6px 16px;background:#ffffff08;color:#a9c4b6;font:10px system-ui}
+#phone-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:8px 5px max(8px,env(safe-area-inset-bottom));background:#0b1413;border-top:1px solid #ffffff18}
+#phone-tabs button{min-width:0;min-height:42px;padding:5px 2px;border-radius:9px;background:transparent;color:#9db3a7;box-shadow:none;font:600 10px system-ui;position:relative}
+#phone-tabs button.active{background:#244637;color:#fff}
+#phone-tabs button i{position:absolute;top:2px;right:4px;min-width:15px;height:15px;border-radius:9px;background:#e6a92b;color:#17231d;font:700 9px/15px system-ui}
+#phone-body{padding:14px;gap:12px;background:radial-gradient(ellipse at top,#1b3029,#10191a 55%);font:14px system-ui}
+.phone-welcome{padding:7px 2px 4px}.phone-date{color:#a4b9ad;font-size:11px;text-transform:capitalize}
+.phone-welcome h2,.phone-page-title h2{font:700 27px system-ui;margin:5px 0;color:#f6f3e8}
+.phone-welcome p,.phone-page-title p{margin:0;color:#a8b9b0;font-size:12px}
+.phone-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+.phone-home-grid button{display:grid;gap:4px;text-align:left;min-height:94px;padding:12px;border:1px solid #ffffff16;border-radius:14px;background:#ffffff0c;color:#f5f3e9;box-shadow:none}
+.phone-home-grid button strong{font-size:22px;color:#f6b420}.phone-home-grid button span{font:700 14px system-ui}.phone-home-grid button small{font:11px system-ui;color:#9fb3a7}
+.phone-card{background:#ffffff0b;border-color:#ffffff16;border-radius:14px;padding:13px;gap:9px}
+.phone-section-title{font-size:11px;font-weight:800;letter-spacing:1px;color:#f6b420;text-transform:uppercase}
+.phone-page-title{padding:4px 1px 0}.phone-page-title p{margin-top:3px}
+.phone-contact{display:flex;align-items:center;gap:10px;width:100%;padding:8px 2px;border:0;background:transparent;color:#f5f3e9;text-align:left;box-shadow:none;min-height:52px}
+.phone-contact>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}.phone-contact b{font:700 13px system-ui}.phone-contact small{font:11px system-ui;color:#9fb3a7}
+.phone-contact>i{font:600 10px system-ui;color:#9fb3a7;font-style:normal}
+.phone-avatar{flex:0 0 37px;width:37px;height:37px;border-radius:13px;display:grid;place-items:center;background:#315e4c;color:#ffe3a0;font:700 16px system-ui}
+.phone-online{font:700 9px system-ui!important;color:#8fd9a9!important;letter-spacing:.5px}
+.phone-contact-card{gap:7px}.phone-actions{display:flex;gap:8px}.phone-actions button{flex:1;min-height:36px;padding:7px;font:700 12px system-ui;box-shadow:none;border-radius:9px}
+#phone-body select{background:#172923;color:#f3f1e7;border-color:#ffffff25;font:600 13px system-ui}
+#phone-body label{font-size:11px;color:#a9bdb1}
+#phone-body .phone-chat{max-height:none;min-height:180px;flex:1;padding:8px;border-radius:12px;background:#080f0e66;gap:8px}
+.phone-message{max-width:84%;justify-self:start;display:grid;gap:4px}.phone-message.mine{justify-self:end}
+.phone-message small{font:10px system-ui;color:#8ea69a}
+.phone-message>div{padding:9px 11px;border-radius:13px 13px 13px 4px;background:#24352e;color:#f4f3e9;overflow-wrap:anywhere;white-space:pre-wrap}
+.phone-message.mine>div{border-radius:13px 13px 4px 13px;background:#315e4c}
+#phone-body .phone-send{position:sticky;bottom:0;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding-top:4px}
+#phone-body .phone-send input{background:#e9eee9;color:#18231e;font:14px system-ui;border:0;border-radius:11px}
+#phone-body .phone-send button{min-height:42px;padding:8px 13px;font:700 12px system-ui;border-radius:11px;box-shadow:none}
+.phone-hint{color:#90a69a;font-size:10px}
+.phone-empty{margin:4px 0;color:#9db0a5;font-size:12px;line-height:1.5}
+.phone-history{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff10}
+.phone-call-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#244637;color:#f6b420}
+.phone-history>span:last-child{display:grid;gap:3px}.phone-history b{font-size:12px}.phone-history small{font-size:10px;color:#9fb3a7}
+.phone-wallet{display:grid;gap:4px;padding:17px;border-radius:15px;background:linear-gradient(120deg,#315e4c,#1c392d);border:1px solid #ffffff20}
+.phone-wallet small{font-size:9px;letter-spacing:1.2px;color:#c2d8c8}.phone-wallet strong{font:800 29px system-ui;color:#ffdc82}.phone-wallet span{font-size:10px;color:#c1d5c7}
+.phone-upgrade p{margin:0;color:#a8b9b0;font-size:11px;line-height:1.45}
+.phone-upgrade strong{font-size:12px;color:#ffdc82}.phone-upgrade button{min-height:37px;padding:7px;font:700 12px system-ui;box-shadow:none;border-radius:9px}
+#phone-toast{position:absolute;z-index:4;left:12px;right:12px;bottom:66px;padding:11px 13px;border-radius:11px;background:#f3e9d0;color:#17231d;font:700 12px system-ui;text-align:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+#phone-toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:560px){#phone-shell{width:min(420px,96vw);height:min(760px,94dvh);border-width:6px}#phone-body{padding:12px}#phone-tabs button{font-size:9px}}
