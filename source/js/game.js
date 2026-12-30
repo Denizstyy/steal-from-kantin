@@ -406,9 +406,12 @@ function title() {
         if (/KantinApp\/1/i.test(navigator.userAgent) && apk) {
           if (status) status.textContent = 'Yeni Android sürümü bulundu: ' + latest;
           if (confirm('Steal from Kantin ' + latest + ' APK dosyası indirilsin mi? Kurulum Android tarafından onaylanır.')) location.href = apk.browser_download_url;
+        } else if (location.protocol === 'https:' || location.protocol === 'http:') {
+          if (status) status.textContent = 'Yeni web sürümü bulundu: ' + latest;
+          if (confirm('Steal from Kantin ' + latest + ' web sürümüne geçilsin mi? Kayıtların korunur.')) location.reload();
         } else {
-          if (status) status.textContent = 'Yeni sürüm bulundu: ' + latest;
-          if (confirm('Steal from Kantin ' + latest + ' yayınlandı. İndirme sayfasını açalım mı?')) location.href = 'https://github.com/Denizstyy/steal-from-kantin/releases/latest';
+          if (status) status.textContent = 'Yeni masaüstü sürümü bulundu: ' + latest;
+          if (confirm('Steal from Kantin ' + latest + ' yayınlandı. İndirme sayfası açılsın mı?')) location.href = 'https://github.com/Denizstyy/steal-from-kantin/releases/latest';
         }
       } else if (diff === 0 && status) status.textContent = 'Oyun güncel · v' + C.version;
       else if (status) status.textContent = 'Bu kurulumdaki sürüm, yayınlanan sürümden daha yeni.';
