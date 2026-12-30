@@ -1,3 +1,10 @@
+# V8.5.4: üçüncü şahıs kamera ve oyuncu modeli
+
+- Oyun artık arkadan takip eden üçüncü şahıs kamerayla açılır; V tuşuyla birinci ve üçüncü şahıs arasında geçiş yapılır.
+- Oyuncuya mevcut hafif 3D karakter sistemiyle modellenmiş, animasyonlu bir avatar eklendi.
+- Kamera fare ve dokunmatik sürüklemeyle döner; hareket, etkileşim, zıplama ve mobil kontroller korunur.
+- 3D telefon üçüncü şahıs görünümünde karakterin eline bağlanır.
+
 # V8.2: daha hafif, daha sağlam oda
 
 - Görüş hesabı yaklaşık on kat hafifledi, merdivene bakmıyorken komşu kat çizilmiyor. Zayıf telefonlarda daha akıcı olması beklenir.
