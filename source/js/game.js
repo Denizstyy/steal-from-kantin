@@ -464,7 +464,7 @@ function endDay(ok, why, n = 1) {
   }; sonKart = draw; if (ok && !ortak) SK.story.play(G, was, 'out', () => was === 4 ? SK.story.final(G, draw) : draw()); else draw();
 }
 function pause() {
-  if (st !== 'play') return; st = 'pause'; unlock(); for (const k in key) key[k] = false; stopTouch(); A.mode('off');
+  if (st !== 'play') return; if (SK.phone3d) SK.phone3d.set(false); st = 'pause'; unlock(); for (const k in key) key[k] = false; stopTouch(); A.mode('off');
   show(`<div class="card"><h2>${T('Mola')}</h2><p>${TK.on ? T('Arkadaşların oynamaya devam ediyor.') : T('Oyun durdu.')}</p><div class="btns"><button id="go" class="red">${T('Devam et')}</button><button id="cfg">${T('Ayarlar')}</button><button id="snd">${sndOn ? T('Sesi kapat') : T('Sesi aç')}</button>${SK.tut.on ? `<button id="tskip" class="quiet">${T('Öğreticiyi geç')}</button>` : ''}${M.on ? `<button id="direct">${T('Okula atla')}</button>` : ''}<button id="bk" class="quiet">${TK.on ? T('Odadan çık') : T('Günü bırak')}</button></div></div>`);
   on('direct', () => startDay()); on('go', () => { hide(); st = 'play'; chaseN = 0; last = 0; A.mode('calm'); curMode = ''; SK.tut.draw(); hudTop(); lock(); }); on('cfg', () => SK.settings.open(G, () => { st = 'play'; pause(); })); on('tskip', () => { SK.tut.stop(); save.tut = true; store(); $('go').click(); }); on('snd', () => { sndOn = A.toggle(); $('snd').textContent = sndOn ? T('Sesi kapat') : T('Sesi aç'); }); on('bk', title);
 }
@@ -482,7 +482,7 @@ ev(document, 'pointerlockchange', () => { if (document.pointerLockElement && !['
   if (!document.pointerLockElement && st === 'play' && !isTouch()) pause(); });
 const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.3); };
 ev(window, 'mousemove', e => { if (st === 'play' && document.pointerLockElement) turn(clamp(e.movementX, -180, 180), clamp(e.movementY, -180, 180), C.look.mouse * SK.set.sensM); });
-ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT' && TK.on) TK.panelAc(); if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
+ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT') { if (!coarse && SK.phone3d) { SK.phone3d.set(!SK.phone3d.visible); e.preventDefault(); } else if (TK.on) TK.panelAc(); } if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
 ev(window, 'keyup', e => key[e.code] = false); ev(window, 'blur', () => { for (const k in key) key[k] = false; });
 ev(document, 'visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } else A.resume(); });
 let sid = null, lid = null, lx = 0, ly = 0, sx = 0, sy = 0; const stick = $('stick');
