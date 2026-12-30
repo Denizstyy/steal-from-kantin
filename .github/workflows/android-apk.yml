@@ -1,17 +1,6 @@
 name: Build Android APK
-
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'android/**'
-      - 'source/**'
-      - '.github/workflows/android-apk.yml'
-
-permissions:
-  contents: write
 
 jobs:
   android:
@@ -53,10 +42,3 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Attach APK to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v8.5.0
-          files: dist/Steal-from-Kantin-v8.5.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
