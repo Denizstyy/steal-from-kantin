@@ -214,7 +214,7 @@ def build(spec):
     # Export editable Blender scene and interchange formats.
     out=os.path.join(ROOT,folder); os.makedirs(out,exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
-    bpy.context.scene.render.engine="BLENDER_EEVEE_NEXT"
+    bpy.context.scene.render.engine="BLENDER_EEVEE"
     bpy.context.scene.render.resolution_x=640; bpy.context.scene.render.resolution_y=640
     bpy.context.scene.render.resolution_percentage=100
     bpy.context.scene.world.color=(.12,.12,.12)
