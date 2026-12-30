@@ -1,24 +1,20 @@
 # Steal from Kantin self-updates
 
-## Platforms
-- Windows installer: electron-updater downloads the new NSIS update and offers restart.
-- Linux AppImage: electron-updater downloads the AppImage update and offers restart.
-- Linux DEB: the app checks GitHub Releases and opens the release page; the system package manager must install the DEB.
-- iPhone and Android PWA: the service worker checks for new web assets and asks before reloading.
-- Native Android APK: the app checks the latest GitHub release and opens the signed APK download when one is attached. Android still asks the user to confirm installation.
+## Platform behaviour
+- Windows installer: Electron checks GitHub Releases, downloads the new NSIS update, then installs it when the player restarts or closes the game.
+- Linux AppImage: Electron checks GitHub Releases and applies the downloaded AppImage update on restart.
+- Linux DEB: the game checks for a newer release and opens the release page. Install the new DEB with the system package manager.
+- Android native app: the in-game update button finds the newest APK asset and opens the Android download/installer flow. Android asks for installation confirmation.
+- iPhone and browser/PWA: the service worker checks for new web assets, asks before restarting, and preserves local game saves.
 
-## Publish a release
-1. Keep `source/js/config.js` version, `linux/package.json` version, and Android `versionCode` in sync.
-2. In GitHub, open Actions → Publish self-updating releases → Run workflow, or push a tag such as `v8.5.0`.
-3. Windows and Linux jobs publish their installer/update metadata to the GitHub Release.
+## Publishing
+Pushing a game update to main starts the multi-platform release workflow. It checks that the game and desktop versions match, builds Windows, Linux and Android packages, and publishes the assets to the matching GitHub Release. A tag push (v*) can also start the release workflow.
 
-## Native Android signing
-Android only permits an in-place APK update when the new APK is signed with the same private key as the installed APK. Never replace or regenerate the signing key after distributing the app.
+## Android signing requirement
+Android only accepts an in-place update when the new APK is signed with the same private key as the installed APK. Configure these GitHub Actions secrets to enable stable release signing:
+- ANDROID_KEYSTORE_BASE64
+- ANDROID_KEYSTORE_PASSWORD
+- ANDROID_KEY_ALIAS
+- ANDROID_KEY_PASSWORD
 
-Add these repository Actions secrets before expecting the workflow to attach an Android APK:
-- `ANDROID_KEYSTORE_BASE64`: base64-encoded original release keystore.
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
-
-Without these secrets, the Android APK release step is skipped. The Android and iPhone PWA versions can still update through the browser/service worker.
+If these secrets are absent, CI builds a debug APK. A debug APK built on a fresh CI runner may not share the signing key with a previously installed APK, so Android may require uninstalling the old app before installing that build. Do not uninstall if you need to preserve app-private data. After stable signing is configured, keep the same keystore permanently.
