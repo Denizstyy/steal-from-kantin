@@ -119,7 +119,14 @@ public class Main extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !r.getUrl().toString().startsWith("file:///android_asset/");
+                Uri uri = r.getUrl();
+                String target = uri.toString();
+                if (target.startsWith("file:///android_asset/")) return false;
+                if (target.startsWith("https://github.com/Denizstyy/steal-from-kantin/releases/")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                    catch (Exception e) { Log.w(TAG, "güncelleme bağlantısı açılamadı: " + e.getMessage()); }
+                }
+                return true;
             }
 
             @Override
