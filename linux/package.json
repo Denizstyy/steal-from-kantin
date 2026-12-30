@@ -6,9 +6,9 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "build:win": "electron-builder --win nsis",
-    "build:win:portable": "electron-builder --win portable",
-    "build:linux": "electron-builder --linux AppImage deb"
+    "build:win": "electron-builder --win nsis --publish never",
+    "build:win:portable": "electron-builder --win portable --publish never",
+    "build:linux": "electron-builder --linux AppImage deb --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
