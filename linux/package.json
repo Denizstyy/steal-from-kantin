@@ -1,7 +1,7 @@
 {
   "name": "steal-from-kantin",
   "productName": "Steal from Kantin",
-  "version": "8.5.1",
+  "version": "8.5.2",
   "description": "3D okul gizlilik ve çok oyunculu roleplay oyunu",
   "main": "main.js",
   "private": true,
