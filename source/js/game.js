@@ -570,46 +570,43 @@ async function boot() {
   { const f = cb => fade(() => { st = 'play'; cb(); }), base = { P, scene, S, T, G, msg, say, sees, cone, fade: f, quest: n => quest(n), persist: store, get save() { return save; } };
     VL.init({ P, scene, S, G, msg, say, go, fade: f, get save() { return save; }, reason: () => veliWhy, emptyBag: () => { const n = bag.length; bag = []; return n; }, done: meetDone });
     FR.init({ ...base, get save() { return save; }, caught, feed: () => { fed = true; }, seen: () => { for (const g of guards) if (Math.abs(g.y - P.y) < 2 && sees(g) > 0) { setChase(g); msg(T('Kaçarken görüldün!')); return true; } return false; }, newGuard: (...a) => { const g = guard(...a); guards.pop(); return g; }, dropGuard: g => { scene.remove(g.m, g.cone); }, enterShop: () => { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, leaveShop: resume }); } await step(100, 'Hazır!');
-  // Elde tutulan retro akıllı telefon: gümüş kasa, kalın çerçeve ve eski tip ahize/kamera.
+  // Premium graphite 3D smartphone prop, physically modeled front and rear details.
   const phoneRig = new THREE.Group();
-  const silver = new THREE.MeshStandardMaterial({ color: '#aeb2b6', metalness: .78, roughness: .27 });
-  const darkRim = new THREE.MeshStandardMaterial({ color: '#555a60', metalness: .58, roughness: .32 });
-  const black = new THREE.MeshStandardMaterial({ color: '#111417', metalness: .25, roughness: .42 });
-  const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.34, .105), silver);
-  phoneRig.add(phoneBody);
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(.655, 1.105, .018), darkRim);
-  bezel.position.set(0, .015, .061); phoneRig.add(bezel);
-  const screenCanvas = document.createElement('canvas'); screenCanvas.width = 512; screenCanvas.height = 900;
-  const sc = screenCanvas.getContext('2d');
-  const bg = sc.createLinearGradient(0, 0, 512, 900); bg.addColorStop(0, '#a98bb0'); bg.addColorStop(.48, '#7c9a91'); bg.addColorStop(1, '#d4d5cb');
-  sc.fillStyle = bg; sc.fillRect(0, 0, 512, 900);
-  sc.strokeStyle = '#e7eee7'; sc.lineWidth = 12; sc.beginPath(); sc.moveTo(-40, 760); sc.bezierCurveTo(180, 700, 120, 300, 550, 180); sc.stroke();
-  sc.fillStyle = '#f5f2e8'; sc.font = '30px Arial'; sc.fillText('2:47 pm', 28, 55); sc.fillText('☀ 81°', 390, 55);
-  sc.fillStyle = '#343239'; sc.beginPath(); sc.roundRect(24, 105, 464, 158, 25); sc.fill();
-  sc.fillStyle = '#fff'; sc.font = 'bold 38px Arial'; sc.fillText('◉  Reminders', 48, 163); sc.font = '25px Arial'; sc.fillText('7 Notifications', 48, 215);
-  const appColors = ['#4caeb9','#4d4b58','#42a75c','#202326','#8060a6','#383e8d','#e9d9a6','#e69c37','#d84a4a','#5baac9','#d46e9d','#4b514b'];
-  const symbols = ['•••','◔','☎','▣','◉','≋','✿','▣','▤','◒','✿','⚙'];
-  appColors.forEach((color, i) => { const x = 64 + (i % 4) * 128, y = 355 + Math.floor(i / 4) * 135; sc.fillStyle = color; sc.beginPath(); sc.arc(x, y, 39, 0, Math.PI * 2); sc.fill(); sc.fillStyle = '#fff'; sc.font = 'bold 34px Arial'; sc.textAlign = 'center'; sc.fillText(symbols[i], x, y + 12); });
-  sc.textAlign = 'left';
-  const screenTexture = new THREE.CanvasTexture(screenCanvas); screenTexture.colorSpace = THREE.SRGBColorSpace; screenTexture.anisotropy = 4;
-  const phoneGlass = new THREE.Mesh(new THREE.PlaneGeometry(.605, 1.055), new THREE.MeshBasicMaterial({ map: screenTexture }));
-  phoneGlass.position.set(0, .015, .073); phoneRig.add(phoneGlass);
-  const speaker = new THREE.Mesh(new THREE.BoxGeometry(.13, .014, .009), black);
-  speaker.position.set(-.015, .605, .06); phoneRig.add(speaker);
-  const cameraDot = new THREE.Mesh(new THREE.SphereGeometry(.014, 12, 10), black);
-  cameraDot.position.set(.115, .605, .065); phoneRig.add(cameraDot);
-  const bottomSlot = new THREE.Mesh(new THREE.BoxGeometry(.085, .014, .009), black);
-  bottomSlot.position.set(0, -.625, .06); phoneRig.add(bottomSlot);
-  const sideButton = new THREE.Mesh(new THREE.BoxGeometry(.018, .12, .035), darkRim);
-  sideButton.position.set(.368, .28, 0); phoneRig.add(sideButton);
-  const handMat = new THREE.MeshStandardMaterial({ color: '#c58b68', roughness: .82 });
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(.34, .27, .2), handMat);
-  palm.position.set(.02, -.75, -.025); phoneRig.add(palm);
-  const thumb = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .48, 12), handMat);
-  thumb.rotation.z = -.16; thumb.position.set(.39, -.12, .055); phoneRig.add(thumb);
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.115, .15, .42, 12), new THREE.MeshStandardMaterial({ color: '#315b49', roughness: .9 }));
-  sleeve.rotation.x = Math.PI / 2; sleeve.position.set(.02, -.94, -.12); phoneRig.add(sleeve);
-  phoneRig.position.set(.29, -.12, -.88); phoneRig.rotation.set(-.12, -.18, -.1); phoneRig.visible = false; cam.add(phoneRig);
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#343a42', metalness: .88, roughness: .22 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: '#69717b', metalness: .82, roughness: .24 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: '#080d14', metalness: .18, roughness: .12, clearcoat: 1, clearcoatRoughness: .08 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: '#05070a', metalness: .35, roughness: .2 });
+  const lensMat = new THREE.MeshPhysicalMaterial({ color: '#101e35', metalness: .72, roughness: .12, clearcoat: 1 });
+  const flashMat = new THREE.MeshBasicMaterial({ color: '#fff0bd' });
+  const addBox = (w,h,d,mat,x,y,z,rx=0,ry=0,rz=0) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); phoneRig.add(m); return m; };
+  const addLens = (x,y,z,r=.043) => { const rim=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.018,24),edgeMat); rim.rotation.x=Math.PI/2; rim.position.set(x,y,z); phoneRig.add(rim); const lens=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r*.72,.02,24),lensMat); lens.rotation.x=Math.PI/2; lens.position.set(x,y,z+(z<0?-.012:.012)); phoneRig.add(lens); const glint=new THREE.Mesh(new THREE.SphereGeometry(r*.13,8,6),new THREE.MeshBasicMaterial({color:'#9bc9ff'})); glint.position.set(x-r*.22,y+r*.24,z+(z<0?-.025:.025)); phoneRig.add(glint); };
+  // Slim metal chassis and dark front glass.
+  addBox(.70,1.36,.095,frameMat,0,0,0);
+  addBox(.674,1.326,.018,blackMat,0,0,.052);
+  addBox(.638,1.255,.009,glassMat,0,-.005,.063);
+  // Subtle screen reflection and camera island on the rear.
+  const reflection = new THREE.Mesh(new THREE.PlaneGeometry(.22,.86),new THREE.MeshBasicMaterial({color:'#9bb4ca',transparent:true,opacity:.055}));
+  reflection.position.set(-.18,0,.069); phoneRig.add(reflection);
+  addBox(.22,.28,.018,blackMat,-.205,.49,-.056);
+  addLens(-.26,.57,-.071,.047); addLens(-.15,.57,-.071,.047); addLens(-.205,.445,-.071,.047);
+  const flash=new THREE.Mesh(new THREE.CircleGeometry(.018,16),flashMat); flash.position.set(-.205,.365,-.069); phoneRig.add(flash);
+  // Earpiece, front camera, slim buttons and charging port.
+  addBox(.105,.012,.008,blackMat,0,.625,.071);
+  const selfie=new THREE.Mesh(new THREE.CircleGeometry(.018,14),lensMat); selfie.position.set(.105,.625,.071); phoneRig.add(selfie);
+  addBox(.018,.16,.026,edgeMat,.357,.28,0);
+  addBox(.018,.105,.026,edgeMat,-.357,.34,0);
+  addBox(.018,.075,.026,edgeMat,-.357,.205,0);
+  addBox(.12,.018,.024,blackMat,0,-.674,0);
+  for(let i=0;i<6;i++){ const port=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.012,8),blackMat); port.rotation.z=Math.PI/2; port.position.set(-.045+i*.018,-.675,.012); phoneRig.add(port); }
+  // Hand grip: palm, thumb and cuff remain attached to the physical prop.
+  const handMat = new THREE.MeshStandardMaterial({ color: '#bd896d', roughness: .86 });
+  const palm = new THREE.Mesh(new THREE.CapsuleGeometry(.105,.22,4,8),handMat);
+  palm.position.set(.015,-.79,-.025); palm.rotation.z=-.08; phoneRig.add(palm);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.045,.31,4,8),handMat);
+  thumb.rotation.set(.05,0,-.45); thumb.position.set(.355,-.18,.045); phoneRig.add(thumb);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.12,.155,.34,16),new THREE.MeshStandardMaterial({color:'#263f58',roughness:.92}));
+  sleeve.rotation.x=Math.PI/2; sleeve.position.set(.015,-.98,-.12); phoneRig.add(sleeve);
+  phoneRig.position.set(.29,-.12,-.88); phoneRig.rotation.set(-.12,-.18,-.1); phoneRig.visible=false; cam.add(phoneRig);
   SK.phone3d = { set(open) { phoneRig.visible = !!open && st === 'play'; }, get visible() { return phoneRig.visible; } };
   if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, set strikes(v) { strikes = v; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, morning, M, TK, get W() { return W; }, callVeli, resume, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, jump, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
   SK.booted = true; title(); requestAnimationFrame(frame);
