@@ -217,7 +217,6 @@ def build(spec):
     bpy.context.scene.render.resolution_x=640; bpy.context.scene.render.resolution_y=640
     bpy.context.scene.render.resolution_percentage=100
     bpy.context.scene.world.color=(.12,.12,.12)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,ident+".blend"))
     bpy.ops.export_scene.gltf(filepath=os.path.join(out,ident+".glb"),export_format="GLB",use_selection=False,export_animations=True)
     try: bpy.ops.export_scene.fbx(filepath=os.path.join(out,ident+".fbx"),use_selection=False,add_leaf_bones=False,bake_anim=True)
     except Exception as e: print("FBX exporter unavailable:",e)
@@ -229,6 +228,7 @@ def build(spec):
     bpy.ops.object.light_add(type="AREA",location=(-3,2,1)); bpy.context.object.data.energy=220
     bpy.context.scene.render.filepath=os.path.join(out,ident+"_preview.png")
     bpy.ops.render.render(write_still=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,ident+".blend"))
     print("Generated",ident,"->",out)
 
 for spec in SPECS:
