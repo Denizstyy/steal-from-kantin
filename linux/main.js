@@ -57,9 +57,9 @@ else {
     Menu.setApplicationMenu(null);
     const izin = p => p === 'pointerLock' || p === 'fullscreen', s = session.defaultSession;
     s.setPermissionRequestHandler((w, p, cb) => cb(izin(p))); s.setPermissionCheckHandler((w, p) => izin(p));
-    s.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (d, cb) => cb({ cancel: !d.url.startsWith('wss://0.peerjs.com/') }));
+    s.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (d, cb) => cb({ cancel: !(d.url.startsWith('wss://0.peerjs.com/') || d.url.startsWith('https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/')) }));
     win = new BrowserWindow({ width: 1280, height: 720, minWidth: 640, minHeight: 360, backgroundColor: '#1d3a31', title: 'Steal from Kantin', icon: path.join(__dirname, 'icon.png'), webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } });
-    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
+    win.webContents.setWindowOpenHandler(({ url }) => { if (url === RELEASES) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
     win.loadFile(OYUN);
     setupUpdater();
