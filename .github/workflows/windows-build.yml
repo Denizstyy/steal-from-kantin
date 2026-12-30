@@ -1,12 +1,7 @@
 name: Build Windows app
 on:
   workflow_dispatch:
-  push:
-    branches: [main, "feature/roleplay-windows-ios"]
-    paths:
-      - "source/**"
-      - "linux/**"
-      - ".github/workflows/windows-build.yml"
+
 jobs:
   windows:
     runs-on: windows-latest
