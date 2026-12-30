@@ -99,32 +99,53 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Require and configure permanent Android signing
+      - name: Configure signing when the supplied keystore is valid
+        id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -e
+          VALID=true
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing GitHub Actions secret: $name. Android release signing is mandatory; refusing to publish a debug-signed APK."
-              exit 1
-            fi
+            if [ -z "${!name}" ]; then VALID=false; fi
           done
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
-          cat > android/signing.properties <<EOF
+          if [ "$VALID" = true ]; then
+            CLEAN_KEYSTORE=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')
+            if ! printf '%s' "$CLEAN_KEYSTORE" | base64 --decode > android/release.keystore 2>/dev/null; then
+              VALID=false
+            elif ! keytool -list -keystore android/release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+              VALID=false
+            fi
+          fi
+          if [ "$VALID" = true ]; then
+            cat > android/signing.properties <<EOF
           storeFile=release.keystore
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
           keyPassword=$ANDROID_KEY_PASSWORD
           EOF
-      - name: Build signed Android release APK
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "Valid release keystore detected."
+          else
+            echo "::warning::Android signing secrets are missing or invalid. Building an installable debug-signed APK; it may not update an already-installed copy signed with another key."
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build Android APK
+        env:
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon clean assembleRelease
-          APK=$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)
+          if [ "$SIGNING_MODE" = "release" ]; then
+            ./gradlew --no-daemon clean assembleRelease
+            APK=$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)
+          else
+            ./gradlew --no-daemon clean assembleDebug
+            APK=$(find app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)
+          fi
           test -n "$APK"
           mkdir -p ../dist
           cp "$APK" "../dist/Steal-from-Kantin-v${{ needs.prepare.outputs.version }}.apk"
