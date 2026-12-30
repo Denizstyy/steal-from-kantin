@@ -30,6 +30,10 @@ ev(window, 'resize', size);
 
 /* ---------- durum ---------- */
 const P = { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, cr: 0, stam: 1, tired: false, h: 0, vh: 0, air: false, jq: 0, hidden: null, step: 0, bob: 0, reach: 0 };
+// Oyuncu avatarı: düşük maliyetli, mevcut karakter sistemiyle uyumlu.
+let thirdPerson = true;
+const avatar = SK.char({ shirt: '#2f7a63', pants: '#343a40', skin: '#d89a6e', hair: '#211b18', pack: '#2f63a8', shoe: '#25282d', size: 1 });
+scene.add(avatar);
 let st = 'load', bag = [], earned = 0, time = 0, strikes = 0, held = 0, target = null, guards = [], studs = [], spots = [], restock = 0, chaseN = 0, bankedAll = 0, belled = false, t0 = 0, warned = false, questPay = 0, view = D.view.bahce, nf = 0, slow = 0;
 let per = O.at(0), les = null, absent = 0, right = 0, askedAll = 0, card = 0, inDepo = 0, ghost = null, ghostT = 0, qLock = 0, fed = false, dinc = false, wary = 0, veliWhy = '';
 const key = {}, inp = { mx: 0, mz: 0, act: false, run: false, cro: false };
@@ -278,7 +282,7 @@ function caught(g) {
 }
 function findTarget() {
   if (P.hidden) return { k: 'hide', t: .15, txt: T('Dolaptan çık') };
-  const f = new V3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)), c = cam.position; let best = null, bs = .8;
+  const f = new V3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)), c = new V3(P.x, P.y + 1.25 + P.h, P.z); let best = null, bs = .8;
   const test = (x, y, z, R, mk) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz); if (d > R) return; const a = (dx * f.x + dy * f.y + dz * f.z) / (d + 1e-6); if (a > bs) { bs = a; best = mk(); } };
   if (M.on) { bs = .5; return M.target(test) || best; }
   if (FR.out) { bs = .5; FR.target(test); return best; }
@@ -334,9 +338,15 @@ function updPlayer(dt) {
     if (P.step > (run ? 2 : 1.55)) { P.step = 0; S.step((cro ? .25 : run ? 1.3 : .7) * (1 - save.shoe * .25)); if (run) noise(P.x, P.y, P.z, C.noise.run - save.shoe * C.noise.runShoe); }
     cam.position.set(P.x, P.y + P.h + 1.56 - P.cr * .62 - (RM.matches ? 0 : Math.sin(P.land * Math.PI) * .07) + (RM.matches ? 0 : Math.sin(P.bob * 2) * .022) * Math.min(1, v / 3), P.z);
   }
-  cam.rotation.set(P.pitch, P.yaw, RM.matches ? 0 : Math.cos(P.bob) * .003);
+  if (thirdPerson && !P.ride && !P.hidden) {
+    avatar.visible = true; avatar.position.set(P.x, P.y + P.h, P.z); avatar.rotation.y = Math.PI - P.yaw;
+    avatar.userData.anim(dt, Math.hypot(P.vx, P.vz), P.seat ? 'sit' : P.running ? 'chase' : '');
+    const distance = 4.35, targetY = P.y + P.h + (P.cr > .5 ? .95 : 1.22), horizontal = distance * Math.cos(P.pitch);
+    cam.position.set(P.x + Math.sin(P.yaw) * horizontal, targetY + Math.sin(P.pitch) * distance + .18, P.z + Math.cos(P.yaw) * horizontal);
+    cam.lookAt(P.x, targetY, P.z);
+  } else { avatar.visible = false; cam.rotation.set(P.pitch, P.yaw, RM.matches ? 0 : Math.cos(P.bob) * .003); }
   P.reach = Math.max(0, P.reach - dt * 3); const ho = held > 0 && target && target.k === 'item' ? Math.min(1, held * 3) : P.reach, w = cam.aspect < 1 ? .13 : .27;
-  hand.visible = !P.hidden && (bag.length > 0 || ho > 0); hand.position.set(w * (1 - ho * .5), -.23 + ho * .1 + Math.sin(P.bob * 2) * .006, -.42 - ho * .22); hand.rotation.set(-.05, .22, 0);
+  hand.visible = !thirdPerson && !P.hidden && (bag.length > 0 || ho > 0); hand.position.set(w * (1 - ho * .5), -.23 + ho * .1 + Math.sin(P.bob * 2) * .006, -.42 - ho * .22); hand.rotation.set(-.05, .22, 0);
 }
 function updAct(dt) {
   if (TK.kantinKontrol) { held = 0; target = null; $('prompt').style.display = 'none'; $('tact').className = 'dim'; $('tact').textContent = T('Al'); hand.visible = false; return; }
@@ -482,7 +492,7 @@ ev(document, 'pointerlockchange', () => { if (document.pointerLockElement && !['
   if (!document.pointerLockElement && st === 'play' && !isTouch()) pause(); });
 const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.3); };
 ev(window, 'mousemove', e => { if (st === 'play' && document.pointerLockElement) turn(clamp(e.movementX, -180, 180), clamp(e.movementY, -180, 180), C.look.mouse * SK.set.sensM); });
-ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT') { if (!coarse && SK.phone3d) { SK.phone3d.set(!SK.phone3d.visible); e.preventDefault(); } else if (TK.on) TK.panelAc(); } if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
+ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT') { if (!coarse && SK.phone3d) { SK.phone3d.set(!SK.phone3d.visible); e.preventDefault(); } else if (TK.on) TK.panelAc(); } if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyV') { thirdPerson = !thirdPerson; msg(T(thirdPerson ? 'Üçüncü şahıs kamera' : 'Birinci şahıs kamera'), 1.4); e.preventDefault(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
 ev(window, 'keyup', e => key[e.code] = false); ev(window, 'blur', () => { for (const k in key) key[k] = false; });
 ev(document, 'visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } else A.resume(); });
 let sid = null, lid = null, lx = 0, ly = 0, sx = 0, sy = 0; const stick = $('stick');
