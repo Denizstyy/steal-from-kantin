@@ -41,49 +41,106 @@ public class Main extends Activity {
     }
 
 
-    // Yerel APK, yalnızca aynı imzalama anahtarıyla yayımlanan yeni APK'yı teklif eder.
+    // Oyunun kendisi APK'yı indirir; son kurulum onayını Android verir.
+    private volatile java.io.File pendingApk;
+
     private void checkForUpdate() {
         new Thread(() -> {
-            HttpURLConnection connection = null;
+            HttpURLConnection c = null;
             try {
-                URL url = new URL("https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest");
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setRequestProperty("Accept", "application/vnd.github+json");
-                connection.setRequestProperty("User-Agent", "Steal-from-Kantin-Android-Updater");
-                connection.setConnectTimeout(7000);
-                connection.setReadTimeout(7000);
-                if (connection.getResponseCode() != 200) return;
-                java.io.InputStream in = connection.getInputStream();
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                byte[] buffer = new byte[4096]; int n;
-                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
-                in.close();
-                JSONObject release = new JSONObject(out.toString("UTF-8"));
+                c = (HttpURLConnection) new URL("https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest").openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "Steal-from-Kantin-Android-Updater");
+                c.setConnectTimeout(10000); c.setReadTimeout(10000);
+                if (c.getResponseCode() != 200) return;
+                JSONObject release = new JSONObject(readStream(c.getInputStream()));
                 String latest = release.optString("tag_name", "").replaceFirst("^v", "");
                 if (compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return;
                 JSONArray assets = release.optJSONArray("assets");
                 String apkUrl = null;
                 if (assets != null) for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.getJSONObject(i);
-                    String name = asset.optString("name", "");
-                    if (name.toLowerCase().endsWith(".apk") && name.contains("Steal-from-Kantin")) {
-                        apkUrl = asset.optString("browser_download_url", null); break;
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.optString("name", "").matches("(?i)Steal-from-Kantin-v[0-9.]+\\.apk")) {
+                        apkUrl = a.optString("browser_download_url", null); break;
                     }
                 }
                 if (apkUrl == null || apkUrl.isEmpty()) return;
                 final String version = latest, download = apkUrl;
-                runOnUiThread(() -> new AlertDialog.Builder(this)
-                    .setTitle("Güncelleme bulundu")
-                    .setMessage("Steal from Kantin " + version + " sürümü hazır. Güncelleme sayfasını açalım mı?")
-                    .setNegativeButton("Daha sonra", (d, w) -> d.dismiss())
-                    .setPositiveButton("İndir", (d, w) -> {
-                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(download));
-                        startActivity(intent);
-                    }).show());
+                runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Güncelleme bulundu")
+                    .setMessage("Sürüm " + version + " bulundu. APK otomatik indirilsin mi?")
+                    .setNegativeButton("Daha sonra", (d,w) -> d.dismiss())
+                    .setPositiveButton("İndir ve yükle", (d,w) -> downloadAndInstall(download, version)).show());
+            } catch (Exception e) { Log.w(TAG, "Güncelleme kontrolü: " + e.getMessage()); }
+            finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
+    private String readStream(java.io.InputStream in) throws Exception {
+        try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) != -1) out.write(b, 0, n);
+            return out.toString("UTF-8");
+        } finally { in.close(); }
+    }
+
+    private void downloadAndInstall(String apkUrl, String version) {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(apkUrl).openConnection();
+                c.setRequestProperty("User-Agent", "Steal-from-Kantin-Android-Updater");
+                c.setConnectTimeout(15000); c.setReadTimeout(30000); c.connect();
+                if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                java.io.File apk = new java.io.File(getExternalFilesDir(null), "Steal-from-Kantin-update.apk");
+                try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(apk)) {
+                    byte[] b = new byte[16384]; int n;
+                    while ((n = in.read(b)) != -1) out.write(b, 0, n);
+                    out.getFD().sync();
+                }
+                if (apk.length() < 1024 * 1024) throw new Exception("APK dosyası eksik görünüyor.");
+                pendingApk = apk;
+                runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("İndirme tamamlandı")
+                    .setMessage("Sürüm " + version + " kurulum için hazır.")
+                    .setNegativeButton("Daha sonra", (d,w) -> d.dismiss())
+                    .setPositiveButton("Kuruluma geç", (d,w) -> installDownloadedApk()).show());
             } catch (Exception e) {
-                Log.w(TAG, "güncelleme kontrolü yapılamadı: " + e.getMessage());
-            } finally {
-                if (connection != null) connection.disconnect();
+                Log.e(TAG, "APK indirilemedi", e);
+                runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Güncelleme hatası")
+                    .setMessage(String.valueOf(e.getMessage())).setPositiveButton("Tamam", null).show());
+            } finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
+    private void installDownloadedApk() {
+        if (pendingApk == null || !pendingApk.exists()) return;
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                android.content.pm.PackageInstaller installer = getPackageManager().getPackageInstaller();
+                android.content.pm.PackageInstaller.SessionParams params =
+                    new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(getPackageName());
+                int id = installer.createSession(params);
+                try (android.content.pm.PackageInstaller.Session session = installer.openSession(id);
+                     java.io.InputStream in = new java.io.FileInputStream(pendingApk);
+                     java.io.OutputStream out = session.openWrite("base.apk", 0, pendingApk.length())) {
+                    byte[] b = new byte[16384]; int n;
+                    while ((n = in.read(b)) != -1) out.write(b, 0, n);
+                    session.fsync(out);
+                    Intent status = new Intent(this, Main.class).setAction("com.kantin.steal.INSTALL_STATUS");
+                    android.app.PendingIntent pi = android.app.PendingIntent.getActivity(this, id, status,
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
+                    session.commit(pi.getIntentSender());
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Kurulum başlatılamadı", e);
+                runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Kurulum başlatılamadı")
+                    .setMessage("Güncelleme mevcut uygulamayla aynı imzalama anahtarını kullanmalı. " + e.getMessage())
+                    .setPositiveButton("Tamam", null).show());
             }
         }).start();
     }
