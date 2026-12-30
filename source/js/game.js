@@ -605,7 +605,7 @@ async function boot() {
   const handMat = new THREE.MeshStandardMaterial({ color: '#c58b68', roughness: .82 });
   const palm = new THREE.Mesh(new THREE.BoxGeometry(.34, .27, .2), handMat);
   palm.position.set(.02, -.75, -.025); phoneRig.add(palm);
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .34, 5, 10), handMat);
+  const thumb = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .48, 12), handMat);
   thumb.rotation.z = -.16; thumb.position.set(.39, -.12, .055); phoneRig.add(thumb);
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.115, .15, .42, 12), new THREE.MeshStandardMaterial({ color: '#315b49', roughness: .9 }));
   sleeve.rotation.x = Math.PI / 2; sleeve.position.set(.02, -.94, -.12); phoneRig.add(sleeve);
