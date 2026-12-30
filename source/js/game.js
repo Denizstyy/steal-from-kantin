@@ -342,7 +342,7 @@ function updPlayer(dt) {
     avatar.visible = true; avatar.position.set(P.x, P.y + P.h, P.z); avatar.rotation.y = Math.PI - P.yaw;
     avatar.userData.anim(dt, Math.hypot(P.vx, P.vz), P.seat ? 'sit' : P.running ? 'chase' : '');
     const distance = 4.35, targetY = P.y + P.h + (P.cr > .5 ? .95 : 1.22), horizontal = distance * Math.cos(P.pitch);
-    cam.position.set(P.x + Math.sin(P.yaw) * horizontal, targetY + Math.sin(P.pitch) * distance + .18, P.z + Math.cos(P.yaw) * horizontal);
+    cam.position.set(P.x + Math.sin(P.yaw) * horizontal, targetY - Math.sin(P.pitch) * distance + .18, P.z + Math.cos(P.yaw) * horizontal);
     cam.lookAt(P.x, targetY, P.z);
   } else { avatar.visible = false; cam.rotation.set(P.pitch, P.yaw, RM.matches ? 0 : Math.cos(P.bob) * .003); }
   P.reach = Math.max(0, P.reach - dt * 3); const ho = held > 0 && target && target.k === 'item' ? Math.min(1, held * 3) : P.reach, w = cam.aspect < 1 ? .13 : .27;
