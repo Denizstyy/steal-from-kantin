@@ -1,44 +1,52 @@
-name: Build Android APK
+name: Build signed Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   android:
-    name: Build Android APK
+    name: Build permanently signed Android APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
-      - name: Build APK
+      - name: Require and configure permanent Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name. Refusing to build a debug-signed APK."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
+          cat > android/signing.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+      - name: Build signed release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-
-      - name: Prepare APK
-        run: |
-          mkdir -p dist
-          APK="$(find android/app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)"
-          test -n "$APK"
-          cp "$APK" dist/Steal-from-Kantin-v8.5.apk
-
-      - name: Upload build artifact
+          ./gradlew --no-daemon clean assembleRelease
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Steal-from-Kantin-Android-v8.5
-          path: dist/Steal-from-Kantin-v8.5.apk
+          name: Steal-from-Kantin-Android-signed
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
-
