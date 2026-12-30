@@ -192,8 +192,9 @@ def build(spec):
         if rig.animation_data and rig.animation_data.action:
             rig.animation_data.action.name=ident+"_"+name
             act=rig.animation_data.action
-            for fc in act.fcurves:
-                for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+            # Blender 5 uses layered Actions and no longer exposes Action.fcurves.
+            # Keyframes created by keyframe_insert already use Bezier interpolation by default.
+            # Avoid the removed legacy API so this also runs on Blender 4/5.
             # Store action in a dedicated NLA track, then clear active slot.
             track=rig.animation_data.nla_tracks.new(); track.name=name
             strip=track.strips.new(name,1,act)
