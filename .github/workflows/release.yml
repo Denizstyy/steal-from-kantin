@@ -32,6 +32,16 @@ jobs:
           GAME_VERSION=$(sed -n "s/.*version: '\\([0-9.]*\\)'.*/\\1/p" source/js/config.js | head -n 1)
           test -n "$VERSION" && test "$VERSION" = "$GAME_VERSION" || { echo "Version mismatch: desktop=$VERSION game=$GAME_VERSION"; exit 1; }
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Create draft release and version tag
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.value }}
+          target_commitish: ${{ github.sha }}
+          name: Steal from Kantin v${{ steps.version.outputs.value }}
+          draft: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   windows:
     needs: prepare
