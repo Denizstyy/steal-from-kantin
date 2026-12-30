@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: kantin-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   prepare:
