@@ -1,56 +1,169 @@
-name: Build Windows installer
+name: Publish self-updating releases
 
-"on":
-  workflow_dispatch:
+on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'source/**'
+      - 'linux/**'
+      - 'android/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: kantin-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Verify release versions
+        run: |
+          VERSION=$(node -p "require('./linux/package.json').version")
+          GAME_VERSION=$(sed -n "s/.*version: '\\([0-9.]*\\)'.*/\\1/p" source/js/config.js | head -n 1)
+          test -n "$VERSION" && test "$VERSION" = "$GAME_VERSION" || { echo "Version mismatch: desktop=$VERSION game=$GAME_VERSION"; exit 1; }
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
   windows:
-    name: Build Windows EXE installer
+    needs: prepare
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Prepare game files
         shell: pwsh
         run: Copy-Item -Path source -Destination linux/source -Recurse -Force
-
       - name: Install dependencies
         working-directory: linux
         run: npm install
-
-      - name: Read app version
-        id: version
-        shell: pwsh
-        run: |
-          $version = (Get-Content linux/package.json | ConvertFrom-Json).version
-          "value=$version" >> $env:GITHUB_OUTPUT
-
       - name: Build Windows installer
         working-directory: linux
         run: npm run build:win -- --publish never
-
-      - name: Publish installer to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: v${{ steps.version.outputs.value }}
-          target_commitish: ${{ github.sha }}
-          name: Steal from Kantin v${{ steps.version.outputs.value }}
-          generate_release_notes: true
-          files: |
+          name: windows-release
+          path: |
             linux/dist/*.exe
             linux/dist/*.blockmap
             linux/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 90
+
+  linux:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: linux/package.json
+      - name: Prepare game files
+        run: cp -r source linux/source
+      - name: Install dependencies
+        working-directory: linux
+        run: npm install
+      - name: Build Linux packages
+        working-directory: linux
+        run: npm run build:linux -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            linux/dist/*.AppImage
+            linux/dist/*.deb
+            linux/dist/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 90
+
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Configure stable Android signing when secrets are available
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
+            cat > android/signing.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          fi
+      - name: Build Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ -f signing.properties ]; then
+            ./gradlew --no-daemon assembleRelease
+            APK=$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)
+          else
+            ./gradlew --no-daemon assembleDebug
+            APK=$(find app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)
+          fi
+          test -n "$APK"
+          mkdir -p ../dist
+          cp "$APK" "../dist/Steal-from-Kantin-v${{ needs.prepare.outputs.version }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    needs: [prepare, windows, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-release
+          path: dist/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: dist/android
+      - name: Publish all platform packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Steal from Kantin v${{ needs.prepare.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist/windows/*
+            dist/linux/*
+            dist/android/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
