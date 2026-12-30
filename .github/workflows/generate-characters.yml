@@ -1,0 +1,32 @@
+name: Generate 3D Characters
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate 12 characters
+        run: blender --background --python tools/generate_characters.py
+      - name: Package generated assets
+        run: |
+          test "$(find Characters -name '*.glb' | wc -l)" -eq 12
+          test "$(find Characters -name '*.blend' | wc -l)" -eq 12
+          cd Characters
+          zip -r ../Steal-from-Kantin-Characters.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steal-from-Kantin-Characters
+          path: Steal-from-Kantin-Characters.zip
+          if-no-files-found: error
+          retention-days: 30
