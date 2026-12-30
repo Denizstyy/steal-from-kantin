@@ -26,8 +26,16 @@ function char(o) { // yüzü +z yönüne bakar
   if (o.jacket) body.push([B(.13, .5, .05), o.jacket, mtx(-.11, 1.1, .15, 0, .15)], [B(.13, .5, .05), o.jacket, mtx(.11, 1.1, .15, 0, -.15)]);
   if (o.pack) body.push([B(.3, .38, .16), o.pack, mtx(0, 1.12, -.23)], [B(.22, .16, .06), '#ffffff', mtx(0, 1.04, -.32)]);
   if (o.sash) body.push([T(.24, .025), '#d8322a', mtx(0, 1.13, 0, .2, 0, .75, 1, 1.15, 1)]);
+  // Small clothing details make role silhouettes easier to read at gameplay distance.
+  body.push([B(.105,.075,.018), o.shirt, mtx(-.075,1.34,.16,.18,0,.12)], [B(.105,.075,.018), o.shirt, mtx(.075,1.34,.16,.18,0,-.12)]);
+  if (o.apron) body.push([B(.09,.075,.012), '#e8e2d5', mtx(0,.86,.195)]);
+  if (o.tie) body.push([B(.035,.045,.025), '#e8e2d5', mtx(0,1.37,.17)]);
   const b = mesh(body); g.add(b);
   const h = [[S(.165, 18, 14), sk, mtx(0, 1.6, 0, 0, 0, 0, 1, 1.12, 1)], [S(.03), sk, mtx(0, 1.58, .165)], [S(.035), sk, mtx(-.165, 1.6, 0)], [S(.035), sk, mtx(.165, 1.6, 0)]];
+  // Ears and nose add a more dimensional, readable face without expensive skeletal assets.
+  h.push([S(.038,12,8),sk,mtx(-.168,1.59,.005,0,0,0,1,1.15,.72)],
+    [S(.038,12,8),sk,mtx(.168,1.59,.005,0,0,0,1,1.15,.72)],
+    [S(.026,10,8),sk,mtx(0,1.59,.169,0,0,0,.82,1.15,1.05)]);
   for (const s of [-1, 1]) h.push([S(.041), '#ffffff', mtx(s * .063, 1.635, .13, 0, 0, 0, 1, 1.2, .7)], [S(.025), o.eye || '#4a2f1d', mtx(s * .06, 1.632, .15, 0, 0, 0, 1, 1.15, .6)], [S(.014), '#120d0b', mtx(s * .06, 1.632, .161, 0, 0, 0, 1, 1.1, .6)], [S(.007, 6, 5), '#ffffff', mtx(s * .06 + .009, 1.645, .168)], [S(.03, 10, 8), '#e8836f', mtx(s * .098, 1.567, .118, 0, 0, 0, 1, .6, .35)], [B(.065, .016, .02), o.brow || o.hair || '#2b211b', mtx(s * .062, 1.705, .15, 0, 0, s * (o.angry ? .35 : -.08))]);
   h.push(o.angry ? [B(.07, .012, .02), '#8c4236', mtx(0, 1.515, .148)] : [T(.036, .007, Math.PI, 10), '#8c4236', mtx(0, 1.535, .15, .25, 0, Math.PI)]);
   if (o.stache) h.push([K(.022, .07), o.hair, mtx(-.04, 1.545, .165, 0, 0, 1.25)], [K(.022, .07), o.hair, mtx(.04, 1.545, .165, 0, 0, -1.25)]);
