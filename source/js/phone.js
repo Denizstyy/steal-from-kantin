@@ -60,7 +60,7 @@
   function sendMessage(){const input=$('phone-text'),text=(input.value||'').trim().slice(0,240);if(!text)return;const p=people().find(x=>x.slot===selected);if(!p)return;log.push({from:'Ben',text,peer:selected,mine:true,time:stamp()});emit('msg',{text});render();}
   let toastTimer=0;
   function toast(text){let n=$('phone-toast');if(!n){n=document.createElement('div');n.id='phone-toast';$('phone-shell').append(n);}n.textContent=text;n.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove('show'),2300);}
-  function close(){if($('phone-app'))$('phone-app').hidden=true;open=false;}
+  function close(){if($('phone-app'))$('phone-app').hidden=true;open=false;if(SK.phone3d)SK.phone3d.set(false);}
   function receive(e){
     const d=e.detail||{},data=d.data||{},p=people().find(x=>x.slot===d.from),name=p?p.name:'Oyuncu';
     if(d.kind==='msg'){
@@ -74,7 +74,7 @@
     }
   }
   window.addEventListener('sfk-phone',receive);
-  function start(){ensure();const b=$('bphone');if(b)b.onclick=()=>{if(!SK.phone||!SK.phone.inGame)return;tab='home';render();};}
+  function start(){ensure();const b=$('bphone');if(b)b.onclick=()=>{if(!SK.phone||!SK.phone.inGame)return;tab='home';render();if(SK.phone3d)SK.phone3d.set(true);};}
   const timer=setInterval(()=>{if(window.SK&&SK.phone&&SK.takim){start();clearInterval(timer);}},100);
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)close();});
 })();
