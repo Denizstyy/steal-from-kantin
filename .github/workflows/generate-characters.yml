@@ -2,6 +2,10 @@ name: Generate 3D Characters
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'tools/generate_characters.py'
+      - '.github/workflows/generate-characters.yml'
 
 permissions:
   contents: read
