@@ -43,6 +43,7 @@ public class Main extends Activity {
 
     // Oyunun kendisi APK'yı indirir; son kurulum onayını Android verir.
     private volatile java.io.File pendingApk;
+    private boolean awaitingInstallPermission;
 
     private void checkForUpdate() {
         new Thread(() -> {
@@ -114,6 +115,7 @@ public class Main extends Activity {
     private void installDownloadedApk() {
         if (pendingApk == null || !pendingApk.exists()) return;
         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            awaitingInstallPermission = true;
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:" + getPackageName())));
             return;
@@ -257,10 +259,10 @@ public class Main extends Activity {
         super.onResume();
         if (web != null) web.onResume();
         // Kullanıcı Android'in bilinmeyen kaynak izni ekranından dönünce kurulumu sürdür.
-        if (pendingApk != null && pendingApk.exists()
+        if (awaitingInstallPermission && pendingApk != null && pendingApk.exists()
                 && android.os.Build.VERSION.SDK_INT >= 26
                 && getPackageManager().canRequestPackageInstalls()) {
-            pendingApk = new java.io.File(getExternalFilesDir(null), "Steal-from-Kantin-update.apk");
+            awaitingInstallPermission = false;
             new android.os.Handler(getMainLooper()).postDelayed(this::installDownloadedApk, 350);
         }
     }
