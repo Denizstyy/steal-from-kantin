@@ -398,14 +398,27 @@ function title() {
       if (!response.ok) throw new Error('GitHub bağlantısı başarısız (' + response.status + ')');
       const release = await response.json(), latest = String(release.tag_name || '').replace(/^v/, '');
       const parts = v => String(v).split(/[.+-]/).map(x => Number(x) || 0);
-      const a = parts(latest), c = parts(C.version); let newer = false;
-      for (let i = 0; i < Math.max(a.length, c.length); i++) { if ((a[i] || 0) !== (c[i] || 0)) { newer = (a[i] || 0) > (c[i] || 0); break; } }
-      if (newer) {
-        if (status) status.textContent = 'Yeni sürüm bulundu: ' + latest;
-        const go = confirm('Steal from Kantin ' + latest + ' yayınlandı. Sürüm sayfasını açalım mı?');
-        if (go) window.open('https://github.com/Denizstyy/steal-from-kantin/releases/latest', '_blank', 'noopener');
-      } else if (status) status.textContent = 'Oyun güncel · v' + C.version;
-      if ('serviceWorker' in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {}); }
+      const a = parts(latest), c = parts(C.version); let diff = 0;
+      for (let i = 0; i < Math.max(a.length, c.length); i++) { diff = (a[i] || 0) - (c[i] || 0); if (diff) break; }
+      if (diff > 0) {
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const apk = assets.find(x => /Steal-from-Kantin.*\.apk$/i.test(x.name || '') && x.browser_download_url);
+        if (/KantinApp\/1/i.test(navigator.userAgent) && apk) {
+          if (status) status.textContent = 'Yeni Android sürümü bulundu: ' + latest;
+          if (confirm('Steal from Kantin ' + latest + ' APK dosyası indirilsin mi? Kurulum Android tarafından onaylanır.')) location.href = apk.browser_download_url;
+        } else {
+          if (status) status.textContent = 'Yeni sürüm bulundu: ' + latest;
+          if (confirm('Steal from Kantin ' + latest + ' yayınlandı. İndirme sayfasını açalım mı?')) window.open(release.html_url || 'https://github.com/Denizstyy/steal-from-kantin/releases/latest', '_blank', 'noopener');
+        }
+      } else if (diff === 0 && status) status.textContent = 'Oyun güncel · v' + C.version;
+      else if (status) status.textContent = 'Bu kurulumdaki sürüm, yayınlanan sürümden daha yeni.';
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update().catch(() => {});
+          if (reg.waiting && navigator.serviceWorker.controller && confirm('Web oyun güncellemesi hazır. Şimdi yeniden yüklensin mi?')) reg.waiting.postMessage('SKIP_WAITING');
+        }
+      }
     } catch (e) { if (status) status.textContent = 'Kontrol edilemedi: ' + e.message; }
     finally { if ($('update')) { $('update').disabled = false; $('update').textContent = 'Güncellemeleri kontrol et'; } }
   });
