@@ -166,3 +166,25 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 #phone-toast{position:absolute;z-index:4;left:12px;right:12px;bottom:66px;padding:11px 13px;border-radius:11px;background:#f3e9d0;color:#17231d;font:700 12px system-ui;text-align:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
 #phone-toast.show{opacity:1;transform:translateY(0)}
 @media(max-width:560px){#phone-shell{width:min(420px,96vw);height:min(760px,94dvh);border-width:6px}#phone-body{padding:12px}#phone-tabs button{font-size:9px}}
+
+/* Retro telefon kasası: referanstaki gümüş çerçeve ve ahize görünümü */
+#phone-shell{
+  width:min(390px,94vw);height:min(720px,92vh);
+  border:10px solid #aeb2b6;border-radius:38px;
+  background:#51565b;box-shadow:0 24px 70px #000d, inset 0 0 0 2px #e1e3e5;
+  transform:perspective(1100px) rotateY(-4deg) rotateX(1deg);
+}
+#phone-notch{
+  top:9px;width:54px;height:7px;border-radius:8px;
+  background:#171a1d;box-shadow:22px 0 0 -1px #30363a;
+}
+#phone-head{padding-top:32px}
+#phone-shell::after{
+  content:"";position:absolute;z-index:5;bottom:7px;left:50%;
+  transform:translateX(-50%);width:28px;height:5px;border-radius:5px;background:#171a1d;
+  pointer-events:none;
+}
+@media(max-width:560px){
+  #phone-shell{border-width:8px;border-radius:34px}
+  #phone-head{padding-top:29px}
+}
