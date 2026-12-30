@@ -554,6 +554,23 @@ async function boot() {
   { const f = cb => fade(() => { st = 'play'; cb(); }), base = { P, scene, S, T, G, msg, say, sees, cone, fade: f, quest: n => quest(n), persist: store, get save() { return save; } };
     VL.init({ P, scene, S, G, msg, say, go, fade: f, get save() { return save; }, reason: () => veliWhy, emptyBag: () => { const n = bag.length; bag = []; return n; }, done: meetDone });
     FR.init({ ...base, get save() { return save; }, caught, feed: () => { fed = true; }, seen: () => { for (const g of guards) if (Math.abs(g.y - P.y) < 2 && sees(g) > 0) { setChase(g); msg(T('Kaçarken görüldün!')); return true; } return false; }, newGuard: (...a) => { const g = guard(...a); guards.pop(); return g; }, dropGuard: g => { scene.remove(g.m, g.cone); }, enterShop: () => { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, leaveShop: resume }); } await step(100, 'Hazır!');
+  // Kamera önünde elde tutulan 3B telefon modeli.
+  const phoneRig = new THREE.Group();
+  const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(.66, 1.22, .075), new THREE.MeshStandardMaterial({ color: '#111719', metalness: .72, roughness: .28 }));
+  phoneRig.add(phoneBody);
+  const phoneGlass = new THREE.Mesh(new THREE.BoxGeometry(.615, 1.17, .012), new THREE.MeshStandardMaterial({ color: '#173329', metalness: .18, roughness: .2, emissive: '#07130f', emissiveIntensity: .45 }));
+  phoneGlass.position.z = .044; phoneRig.add(phoneGlass);
+  const speaker = new THREE.Mesh(new THREE.BoxGeometry(.12, .012, .008), new THREE.MeshStandardMaterial({ color: '#050708' }));
+  speaker.position.set(0, .555, .053); phoneRig.add(speaker);
+  const cameraDot = new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 8), new THREE.MeshBasicMaterial({ color: '#367b9a' }));
+  cameraDot.position.set(.105, .555, .054); phoneRig.add(cameraDot);
+  const handMat = new THREE.MeshStandardMaterial({ color: '#c58b68', roughness: .82 });
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(.34, .27, .2), handMat);
+  palm.position.set(.02, -.69, -.015); phoneRig.add(palm);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.115, .15, .42, 12), new THREE.MeshStandardMaterial({ color: '#315b49', roughness: .9 }));
+  sleeve.rotation.x = Math.PI / 2; sleeve.position.set(.02, -.88, -.12); phoneRig.add(sleeve);
+  phoneRig.position.set(.29, -.12, -.88); phoneRig.rotation.set(-.12, -.18, -.1); phoneRig.visible = false; cam.add(phoneRig);
+  SK.phone3d = { set(open) { phoneRig.visible = !!open && st === 'play'; }, get visible() { return phoneRig.visible; } };
   if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, set strikes(v) { strikes = v; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, morning, M, TK, get W() { return W; }, callVeli, resume, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, jump, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
   SK.booted = true; title(); requestAnimationFrame(frame);
 }
