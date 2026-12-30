@@ -19,8 +19,9 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('./index.html')));
     return;
   }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+  // Ağ varsa daima güncel dosyayı al; çevrimdışıyken son önbelleğe dön.
+  event.respondWith(fetch(request, { cache: 'no-store' }).then(response => {
     if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(request, copy)); }
     return response;
-  })));
+  }).catch(() => caches.match(request)));
 });
