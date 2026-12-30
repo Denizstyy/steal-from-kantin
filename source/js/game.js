@@ -617,7 +617,12 @@ async function boot() {
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.12,.155,.34,16),new THREE.MeshStandardMaterial({color:'#263f58',roughness:.92}));
   sleeve.rotation.x=Math.PI/2; sleeve.position.set(.015,-.98,-.12); phoneRig.add(sleeve);
   phoneRig.position.set(.29,-.12,-.88); phoneRig.rotation.set(-.12,-.18,-.1); phoneRig.visible=false; cam.add(phoneRig);
-  SK.phone3d = { set(open) { phoneRig.visible = !!open && st === 'play'; }, get visible() { return phoneRig.visible; } };
+  SK.phone3d = { set(open) {
+    const show = !!open && st === 'play';
+    if (thirdPerson) { if (phoneRig.parent !== avatar.children[5]) { phoneRig.parent && phoneRig.parent.remove(phoneRig); avatar.children[5].add(phoneRig); phoneRig.scale.setScalar(.48); phoneRig.position.set(.015, -.49, .1); phoneRig.rotation.set(-.1, 0, -.08); } }
+    else if (phoneRig.parent !== cam) { phoneRig.parent && phoneRig.parent.remove(phoneRig); cam.add(phoneRig); phoneRig.scale.setScalar(1); phoneRig.position.set(.29, -.12, -.88); phoneRig.rotation.set(-.12, -.18, -.1); }
+    phoneRig.visible = show;
+  }, get visible() { return phoneRig.visible; } };
   if (C.test) SK.game = { G, P, inp, key, cam, scene, R, tick, vis, guards: () => guards, spots, studs, get st() { return st; }, set st(v) { st = v; }, get earned() { return earned; }, get bag() { return bag; }, get time() { return time; }, get strikes() { return strikes; }, set strikes(v) { strikes = v; }, get level() { return level; }, get pr() { return pr; }, get save() { return save; }, startDay, morning, M, TK, get W() { return W; }, callVeli, resume, title, pause, endDay, brief, enter, render() { vis(); R.render(scene, cam); }, manual(b) { manual = b; if (!b) { last = 0; requestAnimationFrame(frame); } }, get target() { return target; }, doAct, sees, val, jump, scare, answer, sit, stand, get per() { return per; }, get les() { return les; }, get absent() { return absent; }, ghost: () => ghost, skip(t) { time = t; }, quota, total, DAYLEN };
   SK.booted = true; title(); requestAnimationFrame(frame);
 }
