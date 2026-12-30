@@ -19,9 +19,9 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 libxkbcommon0
       - name: Generate 12 characters
-        run: PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python tools/generate_characters.py
+        run: PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python tools/generate_characters.py
       - name: Package generated assets
         run: |
           test "$(find Characters -name '*.glb' | wc -l)" -eq 12
