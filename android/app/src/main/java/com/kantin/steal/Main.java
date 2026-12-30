@@ -256,6 +256,13 @@ public class Main extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        // Kullanıcı Android'in bilinmeyen kaynak izni ekranından dönünce kurulumu sürdür.
+        if (pendingApk != null && pendingApk.exists()
+                && android.os.Build.VERSION.SDK_INT >= 26
+                && getPackageManager().canRequestPackageInstalls()) {
+            pendingApk = new java.io.File(getExternalFilesDir(null), "Steal-from-Kantin-update.apk");
+            new android.os.Handler(getMainLooper()).postDelayed(this::installDownloadedApk, 350);
+        }
     }
 
     @Override
