@@ -1,13 +1,6 @@
 name: Linux Build
-
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'source/**'
-      - 'linux/**'
-      - '.github/workflows/linux-build.yml'
 
 jobs:
   build-linux:
