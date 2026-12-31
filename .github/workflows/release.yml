@@ -185,7 +185,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          gh release create "v${VERSION}" dist/* --title "Steal from Kantin v${VERSION}" --notes "Cross-platform release for Windows, Linux and Android. Includes Windows installer, Linux AppImage and DEB packages, and Android APK."
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" dist/* --clobber
+          else
+            gh release create "v${VERSION}" dist/* --title "Steal from Kantin v${VERSION}" --notes "Cross-platform release for Windows, Linux and Android. Includes Windows installer, Linux AppImage and DEB packages, and Android APK."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Steal-from-Kantin-v${{ needs.prepare.outputs.version }}-all-platforms
