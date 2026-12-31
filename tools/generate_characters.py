@@ -226,8 +226,10 @@ def build(spec):
     try: bpy.ops.export_scene.fbx(filepath=os.path.join(out,ident+".fbx"),use_selection=False,add_leaf_bones=False,bake_anim=True)
     except Exception as e: print("FBX exporter unavailable:",e)
     # Thumbnail camera and lighting are stored in the .blend scene.
-    bpy.ops.object.camera_add(location=(3.2,2.6,4.6)); cam=bpy.context.object
-    cam.rotation_euler=(Vector((0,0,1))-cam.location).to_track_quat("-Z","Z").to_euler()
+    bpy.ops.object.camera_add(location=(4.2,-7.0,2.65)); cam=bpy.context.object
+    # Keep the camera in front of the character at a near eye-level angle.
+    # A high overhead camera foreshortens the Z-up body and makes it look horizontal.
+    cam.rotation_euler=(Vector((0,0,1.02))-cam.location).to_track_quat("-Z","Y").to_euler()
     bpy.context.scene.camera=cam; cam.data.lens=55
     bpy.ops.object.light_add(type="AREA",location=(2.5,4,3)); bpy.context.object.data.energy=450
     bpy.ops.object.light_add(type="AREA",location=(-3,2,1)); bpy.context.object.data.energy=220
