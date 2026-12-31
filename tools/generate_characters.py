@@ -229,7 +229,7 @@ def build(spec):
     bpy.ops.object.camera_add(location=(4.2,-7.0,2.65)); cam=bpy.context.object
     # Keep the camera in front of the character at a near eye-level angle.
     # A high overhead camera foreshortens the Z-up body and makes it look horizontal.
-    cam.rotation_euler=(Vector((0,0,1.02))-cam.location).to_track_quat("-Z","Y").to_euler()
+    cam.rotation_euler=(Vector((0,0,1.02))-cam.location).to_track_quat("-Z","Z").to_euler()
     bpy.context.scene.camera=cam; cam.data.lens=55
     bpy.ops.object.light_add(type="AREA",location=(2.5,4,3)); bpy.context.object.data.energy=450
     bpy.ops.object.light_add(type="AREA",location=(-3,2,1)); bpy.context.object.data.energy=220
