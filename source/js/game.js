@@ -461,6 +461,66 @@ function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}
 function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
 function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = dinc; dinc = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); if (TK.kantinKontrol && guards[0]) { P.x = guards[0].x; P.y = guards[0].y; P.z = guards[0].z; P.yaw = guards[0].r; P.pitch = 0; P.vx = P.vz = 0; } hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); if (save.tut || TK.on) msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
 let sonKart = null;
+/* ---------- final kaçış sinematiği ---------- */
+let finalRun = null;
+function buildFinalRun() {
+  if (finalRun) return finalRun;
+  const root = new THREE.Group(); scene.add(root); root.visible = false;
+  const mat = (color, roughness = .8) => new THREE.MeshStandardMaterial({ color, roughness });
+  const floorMat = mat('#a9a39a'), wallMat = mat('#d5d0c6'), bandMat = mat('#315d50'), ceilingMat = mat('#77736e'), lightMat = new THREE.MeshBasicMaterial({ color: '#ffe3a2' });
+  const chunks = [];
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.Group(); root.add(g);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(7, .25, 12), floorMat); floor.position.set(0, -.16, -6); g.add(floor);
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(7, .2, 12), ceilingMat); ceil.position.set(0, 3.35, -6); g.add(ceil);
+    for (const x of [-3.55, 3.55]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(.22, 3.5, 12), wallMat); wall.position.set(x, 1.6, -6); g.add(wall);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(.035, .55, 12), bandMat); stripe.position.set(x + (x < 0 ? .13 : -.13), .85, -6); g.add(stripe);
+      for (let z = -2; z >= -10; z -= 4) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(.75,.08,.5), lightMat); lamp.position.set(x * .65, 3.18, z); g.add(lamp); }
+    }
+    const obstacle = new THREE.Mesh(new THREE.BoxGeometry(1.15, .9, .75), mat('#c27a32'));
+    obstacle.position.set(0, .42, -9); g.add(obstacle);
+    const glow = new THREE.PointLight('#ffd99a', 1.3, 5); glow.position.set(0, 2.8, -3); g.add(glow);
+    chunks.push({ g, lane: 0, passed: false, obstacle });
+  }
+  const monster = SK.char(SK.data.looks.k); monster.scale.multiplyScalar(1.45); monster.position.set(0, 0, 11); root.add(monster);
+  const red = new THREE.PointLight('#d52d24', 2.2, 13); red.position.set(0, 2.4, 8); root.add(red);
+  return finalRun = { root, chunks, monster, red, lane: 0, jump: 0, elapsed: 0, distance: 0, hit: false, oldBg: null, oldFog: null, oldPos: new THREE.Vector3(), oldRot: new THREE.Euler(), oldFov: cam.fov };
+}
+function finishRun(success, draw) {
+  if (!finalRun) return;
+  finalRun.root.visible = false; scene.background = finalRun.oldBg; scene.fog = finalRun.oldFog;
+  cam.position.copy(finalRun.oldPos); cam.rotation.copy(finalRun.oldRot); cam.fov = finalRun.oldFov; cam.updateProjectionMatrix();
+  $('fade').style.opacity = 0; $('hud').style.opacity = 1; hand.visible = false;
+  if (success) { st = 'end'; S.win(); creditsFinal(draw); }
+  else { st = 'end'; show(`<div class="card"><h2>${T('Son anda yakalandın!')}</h2><p>${T('Kantinci canavar koridorun sonunda sana yetişti. Kaçışı yeniden deneyebilirsin.')}</p><div class="btns"><button id="retry" class="red">${T('Kaçışı tekrar dene')}</button><button id="story-back" class="quiet">${T('Finali geç')}</button></div></div>`); on('retry', () => startFinalRun(draw)); on('story-back', () => { draw(); }); }
+}
+function creditsFinal(draw) {
+  st = 'end'; show(`<div class="card"><h1>STEAL FROM KANTİN</h1><h2>${T('KAÇIŞ BAŞARILI')}</h2><p>${T('Koridorların sonuna ulaştın. Kantin canavarını atlattın ve okulun sırrını çözdün.')}</p><p><b>${T('Hikâye tamamlandı.')}</b></p><div class="btns"><button id="title" class="red">${T('Ana menüye dön')}</button><button id="post" class="quiet">${T('Ek mesaiye devam et')}</button></div></div>`); on('title', title); on('post', enter);
+}
+function startFinalRun(draw) {
+  const r = buildFinalRun(); r.root.visible = true; r.oldBg = scene.background; r.oldFog = scene.fog; r.oldPos.copy(cam.position); r.oldRot.copy(cam.rotation); r.oldFov = cam.fov;
+  scene.background = new THREE.Color('#101319'); scene.fog = new THREE.Fog('#101319', 16, 72);
+  r.lane = 0; r.jump = 0; r.elapsed = 0; r.distance = 0; r.hit = false;
+  r.chunks.forEach((q, i) => { q.g.position.z = -i * 12; q.lane = Math.floor(Math.random() * 3) - 1; q.passed = false; q.obstacle.position.x = q.lane * 1.65; q.obstacle.visible = true; });
+  r.monster.position.set(0, 0, 11); r.monster.rotation.y = Math.PI; r.monster.visible = true;
+  cam.position.set(0, 1.65, 0); cam.rotation.set(0, 0, 0); cam.fov = 78; cam.updateProjectionMatrix();
+  P.x = 0; P.y = 0; P.z = 0; st = 'finalrun'; unlock(); $('hud').hidden = true; $('hud').style.opacity = 0; hand.visible = false;
+  show(`<div id="final-hud" style="position:fixed;inset:0;pointer-events:none;color:white;text-align:center;text-shadow:0 2px 5px #000;padding:5vh 12px"><h2>${T('KAÇ!')}</h2><p>${T('Kantinci canavara dönüştü! Koridorun sonuna ulaş!')}</p><p id="run-meter">${T('Kaçış: 0%')}</p><div style="position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:center;gap:12px;pointer-events:auto"><button id="run-left">◀</button><button id="run-jump" class="red">${T('ZIPLA')}</button><button id="run-right">▶</button></div></div>`, false);
+  on('run-left', () => { r.lane = Math.max(-1, r.lane - 1); }); on('run-right', () => { r.lane = Math.min(1, r.lane + 1); }); on('run-jump', () => { r.jump = .72; });
+}
+function tickFinalRun(dt) {
+  const r = finalRun; if (!r || st !== 'finalrun') return;
+  if (key.ArrowLeft || key.KeyA) { r.lane = Math.max(-1, r.lane - dt * 2.8); } if (key.ArrowRight || key.KeyD) { r.lane = Math.min(1, r.lane + dt * 2.8); }
+  if (key.Space || key.ArrowUp || key.KeyW) r.jump = Math.max(r.jump, .65);
+  r.jump = Math.max(0, r.jump - dt); r.elapsed += dt; const speed = 10.5, dx = r.lane * 1.65;
+  cam.position.x += (dx - cam.position.x) * Math.min(1, dt * 9); cam.position.y = 1.65 + (r.jump > 0 ? Math.sin((.72 - r.jump) / .72 * Math.PI) * 1.15 : 0);
+  r.distance += speed * dt; for (const q of r.chunks) { q.g.position.z += speed * dt; if (!q.passed && q.g.position.z >= 8.6) { q.passed = true; const hit = Math.abs(cam.position.x - q.lane * 1.65) < .82 && r.jump < .12; if (hit) { r.hit = true; r.monster.position.z = 3.8; finishRun(false, () => {}); return; } } if (q.g.position.z > 24) { q.g.position.z -= 96; q.lane = Math.floor(Math.random() * 3) - 1; q.obstacle.position.x = q.lane * 1.65; q.passed = false; } }
+  r.monster.position.z = 11 - Math.min(6.2, r.distance * .035); r.monster.position.x = Math.sin(r.elapsed * 2.4) * .5; r.monster.userData.anim(dt, 2.8, 'chase'); r.red.intensity = 1.8 + Math.sin(r.elapsed * 8) * .35;
+  cam.rotation.y = Math.sin(r.elapsed * 9) * .012; cam.rotation.z = Math.sin(r.elapsed * 13) * .012;
+  const meter = $('run-meter'); if (meter) meter.textContent = T('Kaçış: {0}%', Math.min(100, Math.floor(r.distance / 190 * 100)));
+  if (r.distance >= 190) finishRun(true);
+}
 function endDay(ok, why, n = 1) {
   const mis = TK.misafir, hedef = quota(gun()); if (TK.on) { X.stop(cam); $('hud').style.opacity = 1; $('fade').style.opacity = 0; lunge = null; if (!mis) TK.son(ok && earned >= hedef, n); }
   FR.close(); st = 'end'; unlock(); SK.tut.stop(); $('hurt').style.opacity = 0; A.mode('off'); ok = ok && (mis || earned >= hedef); const was = gun(); if (ok) { S.win(); if (!strikes && !warned) quest('clean'); }
