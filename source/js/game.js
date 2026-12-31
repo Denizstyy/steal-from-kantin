@@ -489,6 +489,7 @@ function buildFinalRun() {
 }
 function finishRun(success, draw) {
   if (!finalRun) return;
+  draw = finalRun.draw || draw;
   finalRun.root.visible = false; scene.background = finalRun.oldBg; scene.fog = finalRun.oldFog;
   cam.position.copy(finalRun.oldPos); cam.rotation.copy(finalRun.oldRot); cam.fov = finalRun.oldFov; cam.updateProjectionMatrix();
   $('fade').style.opacity = 0; $('hud').style.opacity = 1; hand.visible = false;
@@ -501,7 +502,7 @@ function creditsFinal(draw) {
 function startFinalRun(draw) {
   const r = buildFinalRun(); r.root.visible = true; r.oldBg = scene.background; r.oldFog = scene.fog; r.oldPos.copy(cam.position); r.oldRot.copy(cam.rotation); r.oldFov = cam.fov;
   scene.background = new THREE.Color('#101319'); scene.fog = new THREE.Fog('#101319', 16, 72);
-  r.lane = 0; r.jump = 0; r.elapsed = 0; r.distance = 0; r.hit = false;
+  r.lane = 0; r.jump = 0; r.elapsed = 0; r.distance = 0; r.hit = false; r.draw = draw;
   r.chunks.forEach((q, i) => { q.g.position.z = -i * 12; q.lane = Math.floor(Math.random() * 3) - 1; q.passed = false; q.obstacle.position.x = q.lane * 1.65; q.obstacle.visible = true; });
   r.monster.position.set(0, 0, 11); r.monster.rotation.y = Math.PI; r.monster.visible = true;
   cam.position.set(0, 1.65, 0); cam.rotation.set(0, 0, 0); cam.fov = 78; cam.updateProjectionMatrix();
@@ -515,7 +516,7 @@ function tickFinalRun(dt) {
   if (key.Space || key.ArrowUp || key.KeyW) r.jump = Math.max(r.jump, .65);
   r.jump = Math.max(0, r.jump - dt); r.elapsed += dt; const speed = 10.5, dx = r.lane * 1.65;
   cam.position.x += (dx - cam.position.x) * Math.min(1, dt * 9); cam.position.y = 1.65 + (r.jump > 0 ? Math.sin((.72 - r.jump) / .72 * Math.PI) * 1.15 : 0);
-  r.distance += speed * dt; for (const q of r.chunks) { q.g.position.z += speed * dt; if (!q.passed && q.g.position.z >= 8.6) { q.passed = true; const hit = Math.abs(cam.position.x - q.lane * 1.65) < .82 && r.jump < .12; if (hit) { r.hit = true; r.monster.position.z = 3.8; finishRun(false, () => {}); return; } } if (q.g.position.z > 24) { q.g.position.z -= 96; q.lane = Math.floor(Math.random() * 3) - 1; q.obstacle.position.x = q.lane * 1.65; q.passed = false; } }
+  r.distance += speed * dt; for (const q of r.chunks) { q.g.position.z += speed * dt; if (!q.passed && q.g.position.z >= 8.6) { q.passed = true; const hit = Math.abs(cam.position.x - q.lane * 1.65) < .82 && r.jump < .12; if (hit) { r.hit = true; r.monster.position.z = 3.8; finishRun(false, r.draw); return; } } if (q.g.position.z > 24) { q.g.position.z -= 96; q.lane = Math.floor(Math.random() * 3) - 1; q.obstacle.position.x = q.lane * 1.65; q.passed = false; } }
   r.monster.position.z = 11 - Math.min(6.2, r.distance * .035); r.monster.position.x = Math.sin(r.elapsed * 2.4) * .5; r.monster.userData.anim(dt, 2.8, 'chase'); r.red.intensity = 1.8 + Math.sin(r.elapsed * 8) * .35;
   cam.rotation.y = Math.sin(r.elapsed * 9) * .012; cam.rotation.z = Math.sin(r.elapsed * 13) * .012;
   const meter = $('run-meter'); if (meter) meter.textContent = T('Kaçış: {0}%', Math.min(100, Math.floor(r.distance / 190 * 100)));
@@ -538,7 +539,7 @@ function endDay(ok, why, n = 1) {
     st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T(ending ? ending[0] : 'Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T(ending ? ending[1] : 'Beş günü atlattın, kantin kurtuldu.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, hedef)}`}</p>${ortak ? TK.kisiler() : ''}${finale ? '' : `<p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}`}<div class="btns">${mis ? `<p>${T('Kurucunun başlatması bekleniyor…')}</p>` : finale ? `<button id="finish" class="red">${T('Finali tamamla')}</button><button id="extra" class="quiet">${T('Ek mesaiye devam et')}</button>` : `${ok && !ortak ? `<button id="eve" class="red">${T('Eve git')}</button>` : ''}<button id="go" ${ok && !ortak ? '' : 'class="red"'}>${ok ? T('Sıradaki: {0}', dayName(gun())) : T('Tekrar dene')}</button>`}<button id="bk" class="quiet">${ortak ? T('Odadan çık') : T('Ana menü')}</button></div></div>`);
     if (!finale) bindShop(draw);
     on('finish', credits); on('extra', enter); on('eve', () => evde(aksam)); on('go', ortak ? TK.basla : enter); on('bk', title);
-  }; sonKart = draw; if (ok && !ortak) SK.story.play(G, was, 'out', () => was === 4 ? SK.story.final(G, draw) : draw()); else draw();
+  }; sonKart = draw; if (ok && !ortak) SK.story.play(G, was, 'out', () => was === 4 ? SK.story.final(G, () => startFinalRun(draw)) : draw()); else draw();
 }
 function pause() {
   if (st !== 'play') return; if (SK.phone3d) SK.phone3d.set(false); st = 'pause'; unlock(); for (const k in key) key[k] = false; stopTouch(); A.mode('off');
@@ -580,8 +581,9 @@ window.kantinPause = pause;
 window.kantinBack = () => { if (st === 'play') { pause(); return true; } if (st === 'scene') { SK.story.end(); return true; } if (st === 'shop') { resume(); return true; } if (st === 'fade' || st === 'scare') return true; if ($('ui').querySelector('.set')) { $('go').click(); return true; } if (st === 'load' || st === 'title' && $('ui').querySelector('.title')) return false; if (st === 'pause') { $('go').click(); return true; } title(); return true; };
 
 /* ---------- döngü ---------- */
-function vis() { const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), mx = Math.sign(P.x) * 20.5 - P.x, mz = -6 - P.z, md = Math.hypot(mx, mz), near = !menu() && Math.abs(P.x) > 12 && (md < 6 || (-Math.sin(P.yaw) * mx - Math.cos(P.yaw) * mz) / md > .15); /* komşu katlar yalnız merdivene bakarken çizilir */ SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on || FR.out) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = !(TK.kantinKontrol && g === guards[0]) && Math.abs(g.y - y) < 4.5 && (!(M.on || FR.out) || P.x < 30); }
+function vis() { if (st === 'finalrun') { SK.floorsG.forEach(g => g.visible = false); SK.outG.visible = false; itemsF.forEach(g => g.visible = false); for (const g of guards) { g.m.visible = false; g.cone.visible = false; } return; } const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), mx = Math.sign(P.x) * 20.5 - P.x, mz = -6 - P.z, md = Math.hypot(mx, mz), near = !menu() && Math.abs(P.x) > 12 && (md < 6 || (-Math.sin(P.yaw) * mx - Math.cos(P.yaw) * mz) / md > .15); /* komşu katlar yalnız merdivene bakarken çizilir */ SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on || FR.out) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = !(TK.kantinKontrol && g === guards[0]) && Math.abs(g.y - y) < 4.5 && (!(M.on || FR.out) || P.x < 30); }
 function tick(dt) {
+  if (st === 'finalrun') { tickFinalRun(dt); return; }
   t0 += dt; if (fxOn) for (const a of SK.anims) a(t0); for (const m of SK.flags) if (SK.outG.visible) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(x * 3.4 + t0 * 4) * .1 * (.9 - x)); } a.needsUpdate = true; }
   if (TK.on) TK.tick(dt);
   if (menu()) { const a = RM.matches ? 0 : Math.sin(t0 * .12), k = st === 'title' ? 1 : .12; cam.position.set(view[0] + a * 2.5 * k, view[1], view[2]); cam.rotation.set(view[4], view[3] + a * .1 * k, 0); hand.visible = false; if (!TK.on) updGuard0(dt); for (const s of studs) updStud(s, dt); }
