@@ -4,6 +4,9 @@
 
 > Jumpscare içerir. Oyundaki Ayarlar'dan kapatılabilir.
 
+## Sürüm eşitliği
+Windows, Linux, Android ve Web/PWA aynı `source/` oyun dosyalarını ve tek sürüm numarasını kullanır. Masaüstü ve Android paket sürümleri ortak `source/js/config.js` dosyasından doğrulanır; sürüm uyuşmazlığında yayın derlemesi durur.
+
 ## Linux
 Kurmak veya güncellemek için terminale yapıştır:
 ```bash
@@ -21,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/ku
 ```
 
 ## Android
-[Steal-from-Kantin-v8.2.apk](release/Steal-from-Kantin-v8.2.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+[Steal-from-Kantin-v8.5.5.apk](https://github.com/Denizstyy/steal-from-kantin/releases/download/v8.5.5/Steal-from-Kantin-v8.5.5.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
 
 ## Windows
 GitHub Actions sekmesindeki **Build Windows app** çalışması tamamlanınca `Steal-from-Kantin-Windows` artifact'inden Windows kurulum dosyasını indirebilirsin. Yerel derleme için:
