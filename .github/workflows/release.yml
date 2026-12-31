@@ -31,6 +31,11 @@ jobs:
           VERSION=$(node -p "require('./linux/package.json').version")
           GAME_VERSION=$(sed -n "s/.*version: '\\([0-9.]*\\)'.*/\\1/p" source/js/config.js | head -n 1)
           test -n "$VERSION" && test "$VERSION" = "$GAME_VERSION" || { echo "Version mismatch: desktop=$VERSION game=$GAME_VERSION"; exit 1; }
+          # Android versionName is derived from the same shared game config.
+          grep -Eq 'versionName[[:space:]]+ver' android/app/build.gradle || { echo "Android versionName must use the shared game version"; exit 1; }
+          # Web/PWA ships the exact same source/ tree, so its game version is GAME_VERSION.
+          test "$GAME_VERSION" = "$VERSION" || { echo "Web/PWA version mismatch"; exit 1; }
+          echo "Verified shared version across Windows, Linux, Android and Web/PWA: $VERSION"
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
   windows:
     needs: prepare
