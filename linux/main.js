@@ -1,6 +1,8 @@
 // Linux kabuğu: oyunu kendi penceresinde açar. İnternete yalnızca "Arkadaşlarla oyna" tanıştırma sunucusu için çıkar.
 const { app, BrowserWindow, Menu, session, dialog, shell } = require('electron'), path = require('path');
-const { autoUpdater } = require('electron-updater');
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); }
+catch (error) { console.warn('[updater] electron-updater bulunamadı; Linux kurulumunda otomatik güncelleme devre dışı.', error.message); }
 const RELEASES = 'https://github.com/Denizstyy/steal-from-kantin/releases/latest';
 const RELEASE_API = 'https://api.github.com/repos/Denizstyy/steal-from-kantin/releases/latest';
 let updaterBusy = false, win;
@@ -28,7 +30,7 @@ function compareVersion(a, b) {
   return 0;
 }
 function setupUpdater() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || !autoUpdater) return;
   if (process.platform === 'linux' && !process.env.APPIMAGE) {
     setTimeout(linuxPackageUpdateCheck, 12000);
     setInterval(linuxPackageUpdateCheck, 6 * 60 * 60 * 1000);
