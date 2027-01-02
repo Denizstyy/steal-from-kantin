@@ -403,7 +403,7 @@ function title() {
   RL.birak(); if (TK.oda || TK.on) TK.birak(); leaveMorning(); VL.reset(); FR.reset(); X.stop(cam); $('hud').style.opacity = 1; lunge = null; les = null; per = O.at(0); ghost.visible = false; P.seat = false; quizOn(false);
   st = 'title'; view = D.view.bahce; A.mode('calm'); unlock(); $('hurt').style.opacity = 0; $('tut').hidden = true; const has = gun() || save.money;
   show(`<section class="title"><h1>Steal from Kantin</h1><p>${T('Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla. Yakalanmadan lobideki dolabına sakla.')}</p>
-  <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(gun())) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}${save.done || save.sonlar ? `<button id="sonlar">${T('Sonlar')}</button>` : ''}<button id="rol">${T('Roleplay')}</button><button id="mp">${T('Arkadaşlarla oyna')}</button><button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
+  <div class="btns"><button id="go" class="${save.sonlar ? 'quiet' : 'red'}">${sonsuz() ? T('Hikâyenin sonunu oyna') : has ? T(save.sonlar ? 'İsteğe bağlı: {0}' : 'Devam et: {0}', dayName(gun())) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}${save.done || save.sonlar ? `<button id="sonlar"${save.sonlar ? ' class="red"' : ''}>${T('Sonlar')}</button>` : ''}<button id="rol">${T('Roleplay')}</button><button id="mp">${T('Arkadaşlarla oyna')}</button><button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
   <div class="btns"><button id="update" class="quiet">Güncellemeleri kontrol et</button><span id="update-status" class="ver" role="status"></span></div>
   <p class="keys">${isTouch() ? T('Çubukla yürü, ekranın diğer yarısını kaydırarak bak. "Çal" düğmesini basılı tut.') : T('WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur')}</p><p class="ver">${SK.set.scare ? T('Jumpscare içerir. Ayarlardan kapatabilirsin.') + '<br>' : ''}v${C.version}${SK.store.ok ? '' : ' · ' + T('Kayıt kapalı: ilerleme saklanamıyor')}</p></section>`, false);
   on('go', enter); on('mp', () => TK.ekran()); on('rol', () => RL.ekran()); on('sonlar', sonlarEkrani); on('cfg', () => SK.settings.open(G, title));
@@ -458,7 +458,8 @@ function evde(gun) {
   SK.aksam.basla({ G, S, P, msg, menu() { st = 'shop'; for (const k in key) key[k] = false; stopTouch(); unlock(); }, don: resume, para(n) { save.money += n; store(); }, uyu(yedi) { S.door(); fade(() => { dinc = yedi; leaveMorning(); enter(); if (yedi) msg(T('İyi uyudun: bugün daha uzun koşarsın.'), 4); }); } }, gun);
   document.body.classList.add('sabah'); hudTop(); st = 'play'; curMode = ''; A.mode('calm'); lock();
 }
-const enter = () => SK.story.play(G, gun(), 'in', brief);
+// Beş gün bitti ama son görülmediyse (8.5'te donan final, çok oyunculu cuma) ek mesaiden önce final oynanır.
+const sonsuz = () => save.done && !save.sonlar, enter = () => sonsuz() ? finalOyna() : SK.story.play(G, gun(), 'in', brief);
 function sceneView(name) { st = 'scene'; view = D.view[name]; A.mode('calm'); unlock(); const g = guards[0]; if (name === 'kantin' && g) Object.assign(g, { x: .3, y: L, z: 8.6, i: 0, r: Math.PI, wait: 1e9, path: null }); }
 function brief() {
   st = 'title'; view = D.view.bahce; const e = Q.event(gun()), q = Q.def(gun());

@@ -1,3 +1,8 @@
+# V8.8.1: ek mesai yerine son
+
+- Beş günü bitirip sonu hiç göremeyen kayıtlar artık ek mesaiye değil, önce hikâyenin sonuna gidiyor. Ana menüdeki düğme "Hikâyenin sonunu oyna" yazıyor.
+- Son görüldükten sonra ek mesai isteğe bağlı.
+
 # V8.8.0: hikâyenin üç sonu
 
 - Seçtiğin son artık kendi bitişini gösteriyor. Önceden üç seçim de aynı kartla bitiyordu.

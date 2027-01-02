@@ -1,4 +1,4 @@
-# Test raporu: V8.8.0, 2 Ocak 2027
+# Test raporu: V8.8.1, 2 Ocak 2027
 
 ## Sonuç
 Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
