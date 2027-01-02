@@ -1,4 +1,4 @@
-# Test raporu: V8.7.0, 2 Ocak 2027
+# Test raporu: V8.8.0, 2 Ocak 2027
 
 ## Sonuç
 Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telefondaki kare hızı, ısınma ve pil kullanımı bilinmiyor.
@@ -8,6 +8,7 @@ Otomatik testlerin hepsi geçti. **Oyun gerçek bir telefonda denenmedi.** Telef
 |---|---|
 | `okul.js` | Ders programı, soruların sağlamlığı, 14 yere yürünebilmesi, odalardaki her eşyaya erişim, oturma, soru ve cevap, öğretmen dönükken ve bakarken çalma, yoklama, karne, bütün jumpscare'ler ve kapatma ayarı |
 | `takim.js` | İki ayrı tarayıcı arasında gerçek WebRTC: oda, yanlış kod, ortak raf/hedef/uyarı, eşya çakışması ve verme, ders, kovalama, gün sonu, bozuk mesaj, kopma. Tanıştırma sunucusu yereldir (`npm i peer`) |
+| `son.js` | Üç son: klavyeyle seçim ve kaçış, her sonun kendi bitişi, mola, Sonlar menüsü, 8.5'te finalde kalan kayıt, İngilizce |
 | `rol.js` | Tek kişilik roleplay: üç rolde başlama, masumun yakalanmaması, kazanma ve kaybetme, zorluk artışı, hikâye kaydının korunması, mola, menüye dönüş, iki dokunmatik ekran, İngilizce |
 | `surum86.js` | Final kaçışı, Kantinci rolü iki tarayıcıda, telefonda yazı, 72 kamera açısı, iki ekranda düğme çakışması |
 | `takim4.js` | Dört tarayıcıda rastgele oynayan botlar, oyun sürerken katılma ve ayrılma, raf/para/uyarı/sürenin herkeste aynı kalması |

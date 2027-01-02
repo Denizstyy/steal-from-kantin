@@ -1,3 +1,11 @@
+# V8.8.0: hikâyenin üç sonu
+
+- Seçtiğin son artık kendi bitişini gösteriyor. Önceden üç seçim de aynı kartla bitiyordu.
+- Ana menüde Sonlar düğmesi var (hikâyeyi bitirince açılır). Gördüğün sonları gösterir ve finali yeniden oynatır. Gün ve para değişmez.
+- 8.5 sürümlerinde final donduğu için sonu göremeyenler aynı kayıtla Sonlar'dan oynayabilir.
+- Bilgisayarda final klavyeyle oynanıyor: 1 2 3 seçer, Enter ilerletir, A / D veya oklar şerit değiştirir, Boşluk zıplatır, Esc durdurur.
+- Final bölümünün İngilizcesi tamamlandı.
+
 # V8.7.0: tek kişilik roleplay
 
 - Ana menüde Roleplay düğmesi var. İnternet ya da arkadaş gerekmeden Kantinci, Öğretmen veya Müdür olunur. Öğrenci seçilirse bilinen hikâye başlar.

@@ -199,3 +199,4 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 @media(min-width:561px){#strikes{top:64px;right:16px}#blaf{top:62px;right:150px}}
 @media(max-width:560px){#bphone{right:16px;top:62px}#strikes{top:112px;right:16px}#tview{top:152px}#blaf{top:200px;right:16px}#laflar{top:248px}}
 .rolde #ders,.rolde #bag,.rolde #tcro{display:none}.rol .shop>div{display:flex;flex-direction:column}.rol .shop button{margin-top:auto}
+.son .bu{background:#ffffff14;border-radius:9px;padding:9px 12px}.son .kilit{opacity:.6}#run-dur{position:fixed;inset:0;display:grid;place-items:center;background:#000a;pointer-events:auto;text-shadow:none}

@@ -403,10 +403,10 @@ function title() {
   RL.birak(); if (TK.oda || TK.on) TK.birak(); leaveMorning(); VL.reset(); FR.reset(); X.stop(cam); $('hud').style.opacity = 1; lunge = null; les = null; per = O.at(0); ghost.visible = false; P.seat = false; quizOn(false);
   st = 'title'; view = D.view.bahce; A.mode('calm'); unlock(); $('hurt').style.opacity = 0; $('tut').hidden = true; const has = gun() || save.money;
   show(`<section class="title"><h1>Steal from Kantin</h1><p>${T('Teneffüste kantinden bir şeyler aşır, zil çalınca derse gir, öğretmen tahtaya dönünce sıraları yokla. Yakalanmadan lobideki dolabına sakla.')}</p>
-  <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(gun())) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}<button id="rol">${T('Roleplay')}</button><button id="mp">${T('Arkadaşlarla oyna')}</button><button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
+  <div class="btns"><button id="go" class="red">${has ? T('Devam et: {0}', dayName(gun())) : T('Oyuna başla')}</button>${has ? `<button id="nw" class="quiet">${T('Yeni oyun')}</button>` : ''}${save.done || save.sonlar ? `<button id="sonlar">${T('Sonlar')}</button>` : ''}<button id="rol">${T('Roleplay')}</button><button id="mp">${T('Arkadaşlarla oyna')}</button><button id="cfg" class="quiet">${T('Ayarlar')}</button></div>
   <div class="btns"><button id="update" class="quiet">Güncellemeleri kontrol et</button><span id="update-status" class="ver" role="status"></span></div>
   <p class="keys">${isTouch() ? T('Çubukla yürü, ekranın diğer yarısını kaydırarak bak. "Çal" düğmesini basılı tut.') : T('WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur')}</p><p class="ver">${SK.set.scare ? T('Jumpscare içerir. Ayarlardan kapatabilirsin.') + '<br>' : ''}v${C.version}${SK.store.ok ? '' : ' · ' + T('Kayıt kapalı: ilerleme saklanamıyor')}</p></section>`, false);
-  on('go', enter); on('mp', () => TK.ekran()); on('rol', () => RL.ekran()); on('cfg', () => SK.settings.open(G, title));
+  on('go', enter); on('mp', () => TK.ekran()); on('rol', () => RL.ekran()); on('sonlar', sonlarEkrani); on('cfg', () => SK.settings.open(G, title));
   on('update', async () => {
     const b = $('update'), status = $('update-status');
     if (!b || b.disabled) return;
@@ -469,6 +469,7 @@ function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}
 function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
 function startDay() { RL.birak(); leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = dinc; dinc = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); if (TK.kantinciKontrol && guards[0]) { P.x = guards[0].x; P.y = guards[0].y; P.z = guards[0].z; P.yaw = guards[0].r; P.pitch = 0; P.vx = P.vz = 0; } hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); if (save.tut || TK.on) msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
 let sonKart = null;
+const SONLAR = { truth: ['Kantinin sesi oldun!', 'Gerçeği ortaya çıkardın. Öğrenciler ve öğretmenler kantini birlikte kurtardı.'], board: ['Adalet yerini buldu!', 'Kanıtları sundun. Rıza Usta kantinin resmi işletmecisi oldu.'], apprentice: ['Yeni Usta doğdu!', 'Rıza Usta’nın çırağı oldun. Altın Tost’un geleceği artık senin ellerinde.'] }, sonu = () => SONLAR[save.ending];
 /* ---------- final kaçış sinematiği ---------- */
 let finalRun = null;
 function buildFinalRun() {
@@ -495,33 +496,49 @@ function buildFinalRun() {
   const red = new THREE.PointLight('#d52d24', 2.2, 13); red.position.set(0, 2.4, 8); root.add(red);
   return finalRun = { root, chunks, monster, red, lane: 0, jump: 0, elapsed: 0, distance: 0, hit: false, oldBg: null, oldFog: null, oldPos: new THREE.Vector3(), oldRot: new THREE.Euler(), oldFov: cam.fov };
 }
-function finishRun(success, draw) {
-  if (!finalRun) return;
-  draw = finalRun.draw || draw;
+function kapatRun() {
   finalRun.root.visible = false; scene.background = finalRun.oldBg; scene.fog = finalRun.oldFog;
   cam.position.copy(finalRun.oldPos); cam.rotation.copy(finalRun.oldRot); cam.fov = finalRun.oldFov; cam.updateProjectionMatrix();
   $('fade').style.opacity = 0; $('hud').style.opacity = 1; hand.visible = false;
-  if (success) { st = 'end'; S.win(); creditsFinal(draw); }
+}
+function finishRun(success, draw) {
+  if (!finalRun) return;
+  draw = finalRun.draw || draw;
+  kapatRun();
+  if (success) { st = 'end'; S.win(); creditsFinal(true); }
   else { st = 'end'; show(`<div class="card"><h2>${T('Son anda yakalandın!')}</h2><p>${T('Kantinci canavar koridorun sonunda sana yetişti. Kaçışı yeniden deneyebilirsin.')}</p><div class="btns"><button id="retry" class="red">${T('Kaçışı tekrar dene')}</button><button id="story-back" class="quiet">${T('Finali geç')}</button></div></div>`); on('retry', () => startFinalRun(draw)); on('story-back', () => { draw(); }); }
 }
-function creditsFinal(draw) {
-  st = 'end'; show(`<div class="card"><h1>STEAL FROM KANTİN</h1><h2>${T('KAÇIŞ BAŞARILI')}</h2><p>${T('Koridorların sonuna ulaştın. Kantin canavarını atlattın ve okulun sırrını çözdün.')}</p><p><b>${T('Hikâye tamamlandı.')}</b></p><div class="btns"><button id="title" class="red">${T('Ana menüye dön')}</button><button id="post" class="quiet">${T('Ek mesaiye devam et')}</button></div></div>`); on('title', title); on('post', enter);
+function creditsFinal(kacti) {
+  const k = Object.keys(SONLAR), e = sonu(), n = k.filter((_, i) => save.sonlar & 1 << i).length;
+  st = 'end'; show(`<div class="card son"><h1>${T('STEAL FROM KANTİN')}</h1><h2>${kacti ? T('KAÇIŞ BAŞARILI') : T('SON')}</h2><p>${T('Koridorların sonuna ulaştın. Kantin canavarını atlattın ve okulun sırrını çözdün.')}</p>${e ? `<p class="bu"><b>${T(e[0])}</b><br>${T(e[1])}</p>` : ''}<p><b>${T('Hikâye tamamlandı.')}</b> ${T('Görülen sonlar: {0} / {1}', n, k.length)}</p><div class="btns"><button id="title" class="red">${T('Ana menüye dön')}</button><button id="baska">${T('Başka bir son seç')}</button><button id="post" class="quiet">${T('Ek mesaiye devam et')}</button></div></div>`); on('title', title); on('baska', finalOyna); on('post', enter);
+}
+// Finali yeniden oynatır: gün, para ve çanta değişmez.
+function finalOyna() { SK.story.final(G, () => startFinalRun(() => creditsFinal(false))); }
+function sonlarEkrani() {
+  show(`<div class="card son"><h2>${T('Sonlar')}</h2><p>${T('Cuma gününden sonra verdiğin karar hikâyenin sonunu belirler. Üç son var.')}</p><div class="shop">${Object.values(SONLAR).map((e, i) => save.sonlar & 1 << i ? `<div><b>${T(e[0])}</b><small>${T(e[1])}</small></div>` : `<div class="kilit"><b>? ? ?</b><small>${T('Henüz görmedin.')}</small></div>`).join('')}</div><div class="btns"><button id="oyna" class="red">${T('Finali oyna')}</button><button id="bk" class="quiet">${T('Ana menü')}</button></div></div>`);
+  on('oyna', finalOyna); on('bk', title);
 }
 function startFinalRun(draw) {
   const r = buildFinalRun(); r.root.visible = true; r.oldBg = scene.background; r.oldFog = scene.fog; r.oldPos.copy(cam.position); r.oldRot.copy(cam.rotation); r.oldFov = cam.fov;
   scene.background = new THREE.Color('#101319'); scene.fog = new THREE.Fog('#101319', 16, 72);
-  r.lane = 0; r.jump = 0; r.elapsed = 0; r.distance = 0; r.hit = false; r.draw = draw;
+  r.lane = 0; r.jump = 0; r.elapsed = 0; r.distance = 0; r.hit = false; r.dur = false; r.draw = draw; for (const k in key) key[k] = false;
   r.chunks.forEach((q, i) => { q.g.position.z = -i * 12; q.lane = Math.floor(Math.random() * 3) - 1; q.passed = false; q.obstacle.position.x = q.lane * 1.65; q.obstacle.visible = true; });
   r.monster.position.set(0, 0, 11); r.monster.rotation.y = Math.PI; r.monster.visible = true;
   cam.position.set(0, 1.65, 0); cam.rotation.set(0, 0, 0); cam.fov = 78; cam.updateProjectionMatrix();
   P.x = 0; P.y = 0; P.z = 0; st = 'finalrun'; unlock(); $('hud').hidden = true; $('hud').style.opacity = 0; hand.visible = false;
-  show(`<div id="final-hud" style="position:fixed;inset:0;pointer-events:none;color:white;text-align:center;text-shadow:0 2px 5px #000;padding:5vh 12px"><h2>${T('KAÇ!')}</h2><p>${T('Kantinci canavara dönüştü! Koridorun sonuna ulaş!')}</p><p id="run-meter">${T('Kaçış: 0%')}</p><div style="position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:center;gap:12px;pointer-events:auto"><button id="run-left">◀</button><button id="run-jump" class="red">${T('ZIPLA')}</button><button id="run-right">▶</button></div></div>`, false);
-  on('run-left', () => { r.lane = Math.max(-1, r.lane - 1); }); on('run-right', () => { r.lane = Math.min(1, r.lane + 1); }); on('run-jump', () => { r.jump = .72; });
+  show(`<div id="final-hud" style="position:fixed;inset:0;pointer-events:none;color:white;text-align:center;text-shadow:0 2px 5px #000;padding:5vh 12px"><h2>${T('KAÇ!')}</h2><p>${T('Kantinci canavara dönüştü! Koridorun sonuna ulaş!')}</p><p id="run-meter">${T('Kaçış: {0}%', 0)}</p>${isTouch() ? '' : `<p>${T('A / D veya ← →: şerit değiştir · Boşluk: zıpla · Esc: durdur')}</p>`}<div style="position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:center;gap:12px;pointer-events:auto"><button id="run-left">◀</button><button id="run-jump" class="red">${T('ZIPLA')}</button><button id="run-right">▶</button></div></div>`, false);
+  on('run-left', () => serit(-1)); on('run-right', () => serit(1)); on('run-jump', zipla);
 }
+const serit = d => { const r = finalRun; if (!r.dur) r.lane = clamp(r.lane + d, -1, 1); }, zipla = () => { const r = finalRun; if (!r.dur && r.jump < .12) r.jump = .72; }; // havadayken yeniden zıplanmaz
+function durdurRun() {
+  const r = finalRun, d = $('run-dur'); if (r.dur) { r.dur = false; if (d) d.remove(); return; }
+  r.dur = true; const e = document.createElement('div'); e.id = 'run-dur'; e.innerHTML = `<div class="card"><h2>${T('Mola')}</h2><p>${T('Oyun durdu.')}</p><div class="btns"><button id="rgo" class="red">${T('Devam et')}</button><button id="rbk" class="quiet">${T('Ana menü')}</button></div></div>`; $('final-hud').append(e); on('rgo', durdurRun); on('rbk', () => { kapatRun(); title(); });
+}
+function finalTus(c) { if (c === 'ArrowLeft' || c === 'KeyA') serit(-1); else if (c === 'ArrowRight' || c === 'KeyD') serit(1); else if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW') zipla(); else if (c === 'Escape' || c === 'KeyP') durdurRun(); else return false; return true; }
+// Konuşma ve seçim sahneleri klavyeyle: Enter/Boşluk ilerletir, 1 2 3 seçer.
+function sahneTus(c) { const n = /^(Digit|Numpad)[1-9]$/.test(c) ? $('sec' + (c.slice(-1) - 1)) : /^(Enter|Space)$/.test(c) && !/BUTTON/.test(document.activeElement.tagName) ? ui.querySelector('button.red') : null; if (n) n.click(); return !!n; }
 function tickFinalRun(dt) {
-  const r = finalRun; if (!r || st !== 'finalrun') return;
-  if (key.ArrowLeft || key.KeyA) { r.lane = Math.max(-1, r.lane - dt * 2.8); } if (key.ArrowRight || key.KeyD) { r.lane = Math.min(1, r.lane + dt * 2.8); }
-  if (key.Space || key.ArrowUp || key.KeyW) r.jump = Math.max(r.jump, .65);
+  const r = finalRun; if (!r || st !== 'finalrun' || r.dur) return;
   r.jump = Math.max(0, r.jump - dt); r.elapsed += dt; const speed = 10.5, dx = r.lane * 1.65;
   cam.position.x += (dx - cam.position.x) * Math.min(1, dt * 9); cam.position.y = 1.65 + (r.jump > 0 ? Math.sin((.72 - r.jump) / .72 * Math.PI) * 1.15 : 0);
   r.distance += speed * dt; for (const q of r.chunks) { q.g.position.z += speed * dt; if (!q.passed && q.g.position.z >= 8.6) { q.passed = true; const hit = Math.abs(cam.position.x - q.lane * 1.65) < .82 && r.jump < .12; if (hit) { r.hit = true; r.monster.position.z = 3.8; finishRun(false, r.draw); return; } } if (q.g.position.z > 24) { q.g.position.z -= 96; q.lane = Math.floor(Math.random() * 3) - 1; q.obstacle.position.x = q.lane * 1.65; q.passed = false; } }
@@ -536,7 +553,6 @@ function endDay(ok, why, n = 1) {
   les = null; per = O.at(0); O.board(SK.board, null); quizOn(false); P.seat = false; ghost.visible = false; const note = askedAll || absent ? `<p><b>${T('Karne')}:</b> ${T('{0}/{1} doğru cevap', right, askedAll)}${absent ? ' · ' + T('{0} derste yok yazıldın', absent) : ''}</p>` : '';
   const aksam = { day: was, uyari: strikes > 0 || warned, veli: !!save.veli && VL.state !== '' };
   const vnote = save.veli && ['git', 'bitti'].includes(VL.state) ? `<p>${T('Velin bugün okula çağrıldı. Evde konuşulacak...')}</p>` : ''; VL.reset(); const stars = ok ? 1 + (strikes || warned ? 0 : 1) + (Q.done ? 1 : 0) : 0, qt = Q.text(), qd = Q.done, qp = questPay; if (ok && !mis) { save.day++; if (was === 4) save.done = true; store(); } const ortak = TK.oda; if (ortak) TK.macBitti();
-  const ending = { truth: ['Kantinin sesi oldun!', 'Gerçeği ortaya çıkardın. Öğrenciler ve öğretmenler kantini birlikte kurtardı.'], board: ['Adalet yerini buldu!', 'Kanıtları sundun. Rıza Usta kantinin resmi işletmecisi oldu.'], apprentice: ['Yeni Usta doğdu!', 'Rıza Usta’nın çırağı oldun. Altın Tost’un geleceği artık senin ellerinde.'] }[save.ending];
   const finale = ok && was === 4 && !ortak;
   const credits = () => {
     st = 'end'; A.mode('off'); unlock();
@@ -544,7 +560,7 @@ function endDay(ok, why, n = 1) {
     on('title', title); on('extra', enter);
   };
   const draw = () => {
-    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T(ending ? ending[0] : 'Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T(ending ? ending[1] : 'Beş günü atlattın, kantin kurtuldu.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, hedef)}`}</p>${ortak ? TK.kisiler() : ''}${finale ? '' : `<p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}`}<div class="btns">${mis ? `<p>${T('Kurucunun başlatması bekleniyor…')}</p>` : finale ? `<button id="finish" class="red">${T('Finali tamamla')}</button><button id="extra" class="quiet">${T('Ek mesaiye devam et')}</button>` : `${ok && !ortak ? `<button id="eve" class="red">${T('Eve git')}</button>` : ''}<button id="go" ${ok && !ortak ? '' : 'class="red"'}>${ok ? T('Sıradaki: {0}', dayName(gun())) : T('Tekrar dene')}</button>`}<button id="bk" class="quiet">${ortak ? T('Odadan çık') : T('Ana menü')}</button></div></div>`);
+    st = 'end'; show(`<div class="card"><h2>${ok ? (was === 4 ? T(sonu() ? sonu()[0] : 'Kantinin efsanesi oldun!') : T('{0} tamam!', dayName(was))) : T('Gün yandı')}</h2>${ok ? `<div class="stars" role="img" aria-label="${stars}/3">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}">★</i>`).join('')}</div>` : ''}<p>${ok ? (was === 4 ? T(sonu() ? sonu()[1] : 'Beş günü atlattın, kantin kurtuldu.') : T('Dolabına {0} eşya, toplam {1}₺ koydun.', bankedAll, earned)) : `${why} ${T('{0}₺ topladın, hedef {1}₺ idi. Kazandığın para sende kaldı.', earned, hedef)}`}</p>${ortak ? TK.kisiler() : ''}${finale ? '' : `<p><b>${T('Yan görev')}:</b> ${qt} ${qd ? `<b class="money">+${qp}₺</b>` : '· ' + T('tamamlanmadı')}</p>${note}${vnote}${shop()}`}<div class="btns">${mis ? `<p>${T('Kurucunun başlatması bekleniyor…')}</p>` : finale ? `<button id="finish" class="red">${T('Finali tamamla')}</button><button id="extra" class="quiet">${T('Ek mesaiye devam et')}</button>` : `${ok && !ortak ? `<button id="eve" class="red">${T('Eve git')}</button>` : ''}<button id="go" ${ok && !ortak ? '' : 'class="red"'}>${ok ? T('Sıradaki: {0}', dayName(gun())) : T('Tekrar dene')}</button>`}<button id="bk" class="quiet">${ortak ? T('Odadan çık') : T('Ana menü')}</button></div></div>`);
     if (!finale) bindShop(draw);
     on('finish', credits); on('extra', enter); on('eve', () => evde(aksam)); on('go', ortak ? TK.basla : enter); on('bk', title);
   }; sonKart = draw; if (ok && !ortak) SK.story.play(G, was, 'out', () => was === 4 ? SK.story.final(G, () => startFinalRun(draw)) : draw()); else draw();
@@ -570,9 +586,9 @@ const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k,
 ev(window, 'mousemove', e => { if (st === 'play' && document.pointerLockElement) turn(clamp(e.movementX, -180, 180), clamp(e.movementY, -180, 180), C.look.mouse * SK.set.sensM); });
 function toggleCamera() { thirdPerson = !thirdPerson; if (SK.phone3d && SK.phone3d.visible) SK.phone3d.set(true); const b = $('tview'); if (b) { b.textContent = thirdPerson ? '3. ŞAHIS' : '1. ŞAHIS'; b.setAttribute('aria-label', thirdPerson ? 'Üçüncü şahıs kamera' : 'Birinci şahıs kamera'); } msg(T(thirdPerson ? 'Üçüncü şahıs kamera' : 'Birinci şahıs kamera'), 1.4); }
 const telefonda = () => !!(SK.phoneApp && SK.phoneApp.open), yaziyor = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName);
-ev(window, 'keydown', e => { if (e.repeat || yaziyor(e)) return; if (telefonda()) { if (e.code === 'KeyT' || e.code === 'Escape') { e.preventDefault(); SK.phoneApp.close(); } return; } key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT' && SK.phoneApp) { e.preventDefault(); SK.phoneApp.show(); } if (e.code === 'KeyG' && TK.on) TK.panelAc(); if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyV') { toggleCamera(); e.preventDefault(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
+ev(window, 'keydown', e => { if (e.repeat || yaziyor(e)) return; if (telefonda()) { if (e.code === 'KeyT' || e.code === 'Escape') { e.preventDefault(); SK.phoneApp.close(); } return; } if (st === 'finalrun' && finalTus(e.code) || st === 'scene' && sahneTus(e.code)) return e.preventDefault(); key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT' && SK.phoneApp) { e.preventDefault(); SK.phoneApp.show(); } if (e.code === 'KeyG' && TK.on) TK.panelAc(); if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyV') { toggleCamera(); e.preventDefault(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
 ev(window, 'keyup', e => key[e.code] = false); ev(window, 'blur', () => { for (const k in key) key[k] = false; });
-ev(document, 'visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } else A.resume(); });
+ev(document, 'visibilitychange', () => { if (document.hidden) { if (st === 'finalrun' && !finalRun.dur) durdurRun(); pause(); A.suspend(); } else A.resume(); });
 let sid = null, lid = null, lx = 0, ly = 0, sx = 0, sy = 0; const stick = $('stick');
 function stopTouch() { sid = lid = null; inp.mx = inp.mz = 0; inp.act = false; stick.firstElementChild.style.transform = ''; }
 ev(window, 'pointerdown', e => { if (e.pointerType === 'touch' && !isTouch()) { document.body.classList.add('touch'); SK.tut.draw(); } });

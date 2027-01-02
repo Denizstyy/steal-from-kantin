@@ -24,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/ku
 ```
 
 ## Android
-[Steal-from-Kantin-v8.7.0.apk](https://github.com/Denizstyy/steal-from-kantin/releases/download/v8.7.0/Steal-from-Kantin-v8.7.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+[Steal-from-Kantin-v8.8.0.apk](https://github.com/Denizstyy/steal-from-kantin/releases/download/v8.8.0/Steal-from-Kantin-v8.8.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
 
 ## Windows
 GitHub Actions sekmesindeki **Build Windows app** çalışması tamamlanınca `Steal-from-Kantin-Windows` artifact'inden Windows kurulum dosyasını indirebilirsin. Yerel derleme için:
