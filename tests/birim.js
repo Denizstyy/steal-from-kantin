@@ -11,7 +11,7 @@ const KEY = 'steal-from-kantin-1';
   ok('eşya değerleri', u.vals.tost === 30 && u.vals.biftek === 100 && u.vals.altin === 500 && u.vals.kola === 20, JSON.stringify(u.vals));
   ok('günlük hedefler, ek mesai üst sınırlı', u.quota.slice(0, 5).join() === '120,220,330,450,800' && u.quota[7] <= 900, u.quota.join());
   ok('V3 kaydı aynen taşınıyor', u.v3.day === 3 && u.v3.money === 240 && u.v3.bag === 2 && u.v3.shoe === 1 && u.v3.pass === 1);
-  ok('bozuk alanlar temizleniyor', [u.junk, u.arr, u.nul, u.inf].every(s => Object.values(s).every(v => typeof v === 'boolean' || Number.isFinite(v)) && s.day >= 0 && s.bag <= 3 && s.money >= 0), JSON.stringify(u.junk));
+  ok('bozuk alanlar temizleniyor', [u.junk, u.arr, u.nul, u.inf].every(s => Object.values(s).every(v => typeof v === 'boolean' || v === '' || Number.isFinite(v)) && s.day >= 0 && s.bag <= 3 && s.money >= 0), JSON.stringify(u.junk));
   ok('görev eşyaları tanımlı', u.ids); ok('beş günün hikâyesi var', u.story === 5);
   // adil stok
   await p.evaluate(() => Object.assign(SK.game.save, { seen: 1023, tut: true }));

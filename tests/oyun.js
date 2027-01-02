@@ -17,7 +17,9 @@ const { open, ok, exit, day, tick, at, snap } = require('./lib');
   await at(p, { x: -9.8, y: 0, z: 5.5, yaw: Math.PI / 2 }); await tick(p, 1); await p.keyboard.down('e'); await tick(p, 20); await p.keyboard.up('e'); ok('dolaba kondu: 500₺', await ev(() => SK.game.earned === 500));
   await ev(() => SK.game.bag.push('altin')); await tick(p, 1); await p.keyboard.down('e'); await tick(p, 20); await p.keyboard.up('e'); await at(p, { x: 0, y: 0, z: 28.6, yaw: Math.PI }); await tick(p, 1); await p.keyboard.down('e'); await tick(p, 40); await p.keyboard.up('e');
   ok('kapıdan çıkınca gün bitiyor', await ev(() => SK.game.st === 'end' && SK.game.save.day === 5 && SK.game.save.done)); await p.waitForTimeout(300); await snap(p, 'son');
-  await p.click('#go'); ok('ek mesai kartı', /Ek mesai 1/.test(await p.textContent('.card h2'))); await p.click('#direct'); ok('ek mesai oynanıyor', await ev(() => SK.game.st === 'play'));
+  // final: seçim, iki söz, kaçış; kazansa da kaybetse de ek mesaiye geçilebilmeli
+  await p.click('#sec0'); await p.click('#next'); await p.click('#next'); await p.click('.talk .red'); await ev(() => { for (let i = 0; i < 1500 && SK.game.st === 'finalrun'; i++) SK.game.tick(1 / 30); }); if (await p.$('#story-back')) { await p.click('#story-back'); await p.click('#extra'); } else await p.click('#post');
+  ok('ek mesai kartı', /Ek mesai 1/.test(await p.textContent('.card h2'))); await p.click('#direct'); ok('ek mesai oynanıyor', await ev(() => SK.game.st === 'play'));
   // saklanma ve yan görev
   await day(p, 2); await ev(() => { const g = SK.game, h = SK.hides.find(h => h.y > 7); g.guards().forEach(q => q.range = 0); Object.assign(g.P, { x: h.x, y: h.y, z: h.z + h.s, yaw: h.s > 0 ? 0 : Math.PI }); }); const m0 = await ev(() => SK.game.save.money);
   await tick(p, 2); await p.keyboard.down('e'); await tick(p, 14); await p.keyboard.up('e'); ok('dolaba saklandı', await ev(() => !!SK.game.P.hidden)); ok('saklanma görevi ödendi', await ev(() => SK.quests.done) && await ev(() => SK.game.save.money) > m0);

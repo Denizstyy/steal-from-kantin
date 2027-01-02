@@ -31,7 +31,7 @@ ev(window, 'resize', size);
 /* ---------- durum ---------- */
 const P = { x: 0, y: 0, z: 7.6, yaw: 0, pitch: 0, vx: 0, vz: 0, cr: 0, stam: 1, tired: false, h: 0, vh: 0, air: false, jq: 0, hidden: null, step: 0, bob: 0, reach: 0 };
 // Oyuncu avatarı: düşük maliyetli, mevcut karakter sistemiyle uyumlu.
-let thirdPerson = true;
+let thirdPerson = true, camOran = 1;
 const avatar = SK.char({ shirt: '#2f7a63', pants: '#343a40', skin: '#d89a6e', hair: '#211b18', pack: '#2f63a8', shoe: '#25282d', size: 1 });
 scene.add(avatar);
 let st = 'load', bag = [], earned = 0, time = 0, strikes = 0, held = 0, target = null, guards = [], studs = [], spots = [], restock = 0, chaseN = 0, bankedAll = 0, belled = false, t0 = 0, warned = false, questPay = 0, view = D.view.bahce, nf = 0, slow = 0;
@@ -144,9 +144,9 @@ function sakin(g) { g.st = 'patrol'; g.path = null; g.wait = g.kind === 'd' ? 0 
 // Birden çok oyuncu varsa görevli en şüpheli görünene bakar; kovalarken peşindekini bırakmaz.
 const YOK = { x: 0, y: -99, z: 0, h: 0, cr: 0, seat: false, hidden: { s: 1 }, running: false, n: 0, al: false, came: true };
 function bak(g, dt) {
-  if (TK.kantinKontrol && g === guards[0]) return; // Rıza Usta kurucunun kontrolünde.
+  if (TK.kantinciKontrol && g === guards[0]) return; // Rıza Usta kurucunun kontrolünde.
   if (!TK.on) { W = P; return updGuard(g, dt); }
-  const l = TK.hedefler(); if (st === 'play' && !FR.out && !TK.kantinKontrol) l.push(P);
+  const l = TK.hedefler(); if (st === 'play' && !FR.out && !TK.kantinciKontrol) l.push(P);
   if (g.st === 'chase') { if (l.includes(g.tp)) W = g.tp; else { g.st = 'patrol'; g.sus = 0; g.path = null; W = l[0] || YOK; } }
   else { let en = -1; W = l[0] || YOK; for (const o of l) { const eski = W; W = o; const v = sees(g), k = v ? v * (.01 + guilt(g)) : 0; if (k > en) en = k; else W = eski; } }
   updGuard(g, dt); W = P;
@@ -182,7 +182,7 @@ function updGuard(g, dt) {
   g.m.position.set(g.x, g.y, g.z); g.m.rotation.y = g.r; g.m.userData.anim(dt, g.sp, g.md = mode);
 }
 function cone(g) {
-  const vis = Math.abs(g.y - P.y) < 3 && st !== 'title'; g.cone.visible = vis; if (!vis) return; const a = g.cone.geometry.attributes.position, y = g.y + .035; a.setXYZ(0, g.x, y, g.z);
+  const vis = Math.abs(g.y - P.y) < 3 && st !== 'title' && !(TK.kantinciKontrol && g === guards[0]); g.cone.visible = vis; if (!vis) return; const a = g.cone.geometry.attributes.position, y = g.y + .035; a.setXYZ(0, g.x, y, g.z);
   for (let i = 0; i <= g.n; i++) { const r = g.r - g.half + i / g.n * g.half * 2, dx = Math.sin(r) * g.range, dz = Math.cos(r) * g.range, t = SK.losT(g.x, g.y + 1.3, g.z, g.x + dx, g.y + 1.3, g.z + dz); a.setXYZ(i + 1, g.x + dx * t, y, g.z + dz * t); }
   a.needsUpdate = true; g.cone.material.color.set(g.st === 'chase' ? '#ff3b2a' : g.st === 'check' ? '#ff9a2a' : '#ffe27a'); g.cone.material.opacity = g.st === 'chase' ? .6 : .42;
 }
@@ -233,7 +233,7 @@ function quest(name, item) { const p = Q.emit(name, item); if (p) { save.money +
 /* ---------- ders ve teneffüs ---------- */
 function setPeriod(p, quiet) {
   const was = per; per = p; const g = guards.find(q => q.kind === 'd');
-  if (was.k === 'd' && les && !quiet) { les.cur = null; quizOn(false); const ok = les.sat >= was.len * C.lesson.attend; if (!ok) { absent++; if (absent >= C.veli.absent) callVeli('ders'); } msg(ok ? T('Teneffüs! Bu derste {0}/{1} doğru.', les.right, les.asked) : T('Yok yazıldın! Görevliler bugün daha dikkatli.'), 3.6); }
+  if (was.k === 'd' && les && !quiet) { les.cur = null; quizOn(false); const ok = TK.kantinciKontrol || les.sat >= was.len * C.lesson.attend; if (!ok) { absent++; if (absent >= C.veli.absent) callVeli('ders'); } msg(ok ? T('Teneffüs! Bu derste {0}/{1} doğru.', les.right, les.asked) : T('Yok yazıldın! Görevliler bugün daha dikkatli.'), 3.6); }
   les = p.k === 'd' ? O.lesson(gun(), p.n) : null; O.board(SK.board, les); if (g) { g.at = false; g.ph = ''; g.sus = Math.min(g.sus, .5); g.path = null; g.wait = 0; g.range = les ? 12 : 7; if (!les) g.pts = [{ ...BOARD, r: Math.PI / 2, t: [22, 26] }, { x: -9, y: 0, z: -5.4 }, { x: -7, y: 0, z: -9 }, { x: -9.5, y: 0, z: .8 }, { x: -11, y: 0, z: -4.5 }]; }
   if (quiet) return; S.bell(); if (les) { classStock(false); msg(T('Zil çaldı! {0} dersi, lise katı, 10-B.', T(les.sub.n)), 3.6); ghostT = 0; }
 }
@@ -339,17 +339,20 @@ function updPlayer(dt) {
     cam.position.set(P.x, P.y + P.h + 1.56 - P.cr * .62 - (RM.matches ? 0 : Math.sin(P.land * Math.PI) * .07) + (RM.matches ? 0 : Math.sin(P.bob * 2) * .022) * Math.min(1, v / 3), P.z);
   }
   if (thirdPerson && !P.ride && !P.hidden) {
-    avatar.visible = true; avatar.position.set(P.x, P.y + P.h, P.z); avatar.rotation.y = Math.PI - P.yaw;
+    avatar.position.set(P.x, P.y + P.h, P.z); avatar.rotation.y = P.yaw + Math.PI;
     avatar.userData.anim(dt, Math.hypot(P.vx, P.vz), P.seat ? 'sit' : P.running ? 'chase' : '');
-    const distance = 4.35, targetY = P.y + P.h + (P.cr > .5 ? .95 : 1.22), horizontal = distance * Math.cos(P.pitch);
-    cam.position.set(P.x + Math.sin(P.yaw) * horizontal, targetY - Math.sin(P.pitch) * distance + .18, P.z + Math.cos(P.yaw) * horizontal);
+    // Kamera duvarın ve tavanın içine girmesin: engele gelince karaktere yaklaşır, çok yaklaşınca karakter gizlenir
+    const distance = 4.35, targetY = P.y + P.h + (P.cr > .5 ? .95 : 1.22), horizontal = distance * Math.cos(P.pitch), ox = Math.sin(P.yaw) * horizontal, oz = Math.cos(P.yaw) * horizontal, ic = !M.on && !FR.out && P.z < 11;
+    let oy = .18 - Math.sin(P.pitch) * distance, ust = ic ? SK.groundY(P.x, P.z, P.y) + 3.1 - targetY : 99, oran = Math.min(1, oy > ust ? Math.max(.1, ust / oy) : 1, oy < -1 ? 1 / -oy : 1);
+    oran = Math.min(oran, Math.max(.08, SK.losT(P.x, targetY, P.z, P.x + ox, targetY + oy, P.z + oz) - .06)); camOran += (oran - camOran) * (oran < camOran ? 1 : Math.min(1, dt * 6));
+    avatar.visible = camOran * distance > .9 && !TK.kantinciKontrol; cam.position.set(P.x + ox * camOran, targetY + oy * camOran, P.z + oz * camOran);
     cam.lookAt(P.x, targetY, P.z);
   } else { avatar.visible = false; cam.rotation.set(P.pitch, P.yaw, RM.matches ? 0 : Math.cos(P.bob) * .003); }
   P.reach = Math.max(0, P.reach - dt * 3); const ho = held > 0 && target && target.k === 'item' ? Math.min(1, held * 3) : P.reach, w = cam.aspect < 1 ? .13 : .27;
   hand.visible = !thirdPerson && !P.hidden && (bag.length > 0 || ho > 0); hand.position.set(w * (1 - ho * .5), -.23 + ho * .1 + Math.sin(P.bob * 2) * .006, -.42 - ho * .22); hand.rotation.set(-.05, .22, 0);
 }
 function updAct(dt) {
-  if (TK.kantinKontrol) { held = 0; target = null; $('prompt').style.display = 'none'; $('tact').className = 'dim'; $('tact').textContent = T('Al'); hand.visible = false; return; }
+  if (TK.kantinciKontrol) { held = 0; target = null; $('prompt').style.display = 'none'; $('tact').className = 'dim'; $('tact').textContent = T('Al'); hand.visible = false; return; }
   const t = findTarget(); if (!same(t, target)) { held = 0; } const old = target; target = t; if (old && old.s && old.s.m && (!t || t.s !== old.s)) old.s.m.scale.setScalar(old.s.item === 'altin' ? 1.4 : 1.25);
   const p = $('prompt'); if (!t) { p.style.display = 'none'; $('tact').className = 'dim'; $('tact').textContent = T('Al'); held = 0; return; }
   p.style.display = P.seat && les && (les.cur || qLock > 0) && t.k === 'stand' ? 'none' : 'block'; p.className = t.cls || ''; const pre = document.body.classList.contains('touch') ? '' : 'E  '; $('ptxt').textContent = pre + t.txt; $('tact').className = ''; $('tact').textContent = T(t.lab || { item: 'Çal', bank: 'Koy', exit: 'Çık', hide: P.hidden ? 'Çık' : 'Saklan', seat: 'Otur', stand: 'Kalk' }[t.k]);
@@ -459,7 +462,7 @@ function brief() {
 const UPT = { bag: l => l < C.up.bag.length ? T('{0} yerine {1} eşya', CAP[l], CAP[l + 1]) : T('En büyük çanta'), shoe: () => T('Daha az ses, hızlı eğilme'), stam: () => T('Daha uzun koş, çabuk dinlen'), pass: l => l ? T('Hazır: 1 yakalanmayı affettirir') : T('1 yakalanmayı affettirir') };
 function shop() { return `<div class="money">${T('Cüzdan: {0}₺', save.money)}</div><div class="shop">${D.upgrades.map(([k, n]) => { const p = C.up[k][save[k]]; return `<div><b>${T(n)}</b><small>${UPT[k](save[k])}</small><button id="u-${k}" ${p === undefined || save.money < p ? 'disabled' : ''}>${p === undefined ? T('Tamam') : p + '₺'}</button></div>`; }).join('')}</div>`; }
 function bindShop(re) { for (const [k] of D.upgrades) on('u-' + k, () => { const p = C.up[k][save[k]]; if (p !== undefined && save.money >= p) { save.money -= p; save[k]++; store(); S.bank(2); re(); } }); }
-function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = dinc; dinc = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); if (TK.kantinKontrol && guards[0]) { P.x = guards[0].x; P.y = guards[0].y; P.z = guards[0].z; P.yaw = guards[0].r; P.pitch = 0; P.vx = P.vz = 0; } hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); if (save.tut || TK.on) msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
+function startDay() { leaveMorning(); VL.reset(); FR.reset(); wary = 0; fed = dinc; dinc = false; SK.sys.clearTimers(); X.stop(cam); $('hud').style.opacity = 1; X.reset(); lunge = null; absent = right = askedAll = 0; curMode = ''; ghost.visible = false; ghostT = inDepo = qLock = 0; quizOn(false); setPeriod(O.at(0), true); document.querySelectorAll('.pop').forEach(e => e.remove()); $('fade').style.opacity = 0; Q.start(gun()); questPay = 0; warned = false; restock = C.shop.restockSec; P.tired = false; earned = 0; time = 0; strikes = 0; bag = []; bankedAll = 0; belled = false; chaseN = 0; P.stam = 1; P.wc = false; toLobby(); koltuk(); P.z = 27.5; if (TK.on) P.x = [-.8, .8, -2.2, 2.2][TK.ben]; stockAll(); makeGuards(); if (TK.kantinciKontrol && guards[0]) { P.x = guards[0].x; P.y = guards[0].y; P.z = guards[0].z; P.yaw = guards[0].r; P.pitch = 0; P.vx = P.vz = 0; } hide(); hudBag(); hudTop(); st = 'play'; A.mode('calm'); S.bell(); lock(); full(); if (save.tut || TK.on) msg(T('{0}: {1}₺ topla', dayName(gun()), quota(gun())), 3); if (!save.tut && !TK.on) SK.tut.start(); else SK.tut.stop(); }
 let sonKart = null;
 /* ---------- final kaçış sinematiği ---------- */
 let finalRun = null;
@@ -557,11 +560,12 @@ function unlock() { if (document.pointerLockElement) document.exitPointerLock();
 function full() { if (!isTouch() || /KantinApp/.test(navigator.userAgent)) return; try { const p = document.documentElement.requestFullscreen(); p && p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } }
 ev(document, 'pointerlockerror', () => noLock = true);
 ev(document, 'pointerlockchange', () => { if (document.pointerLockElement && !['play', 'scare', 'fade'].includes(st)) return unlock(); // kilit geç geldiyse menüde fareyi bırak
-  if (!document.pointerLockElement && st === 'play' && !isTouch()) pause(); });
+  if (!document.pointerLockElement && st === 'play' && !isTouch() && !telefonda()) pause(); });
 const turn = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.3); };
 ev(window, 'mousemove', e => { if (st === 'play' && document.pointerLockElement) turn(clamp(e.movementX, -180, 180), clamp(e.movementY, -180, 180), C.look.mouse * SK.set.sensM); });
 function toggleCamera() { thirdPerson = !thirdPerson; if (SK.phone3d && SK.phone3d.visible) SK.phone3d.set(true); const b = $('tview'); if (b) { b.textContent = thirdPerson ? '3. ŞAHIS' : '1. ŞAHIS'; b.setAttribute('aria-label', thirdPerson ? 'Üçüncü şahıs kamera' : 'Birinci şahıs kamera'); } msg(T(thirdPerson ? 'Üçüncü şahıs kamera' : 'Birinci şahıs kamera'), 1.4); }
-ev(window, 'keydown', e => { if (e.repeat) return; key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT') { if (!coarse && SK.phone3d) { SK.phone3d.set(!SK.phone3d.visible); e.preventDefault(); } else if (TK.on) TK.panelAc(); } if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyV') { toggleCamera(); e.preventDefault(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
+const telefonda = () => !!(SK.phoneApp && SK.phoneApp.open), yaziyor = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName);
+ev(window, 'keydown', e => { if (e.repeat || yaziyor(e)) return; if (telefonda()) { if (e.code === 'KeyT' || e.code === 'Escape') { e.preventDefault(); SK.phoneApp.close(); } return; } key[e.code] = true; if (st === 'play') { if (e.code === 'KeyT' && SK.phoneApp) { e.preventDefault(); SK.phoneApp.show(); } if (e.code === 'KeyG' && TK.on) TK.panelAc(); if (TK.panel && /^(Digit|Numpad)[1-6]$/.test(e.code)) return TK.seslen(+e.code.slice(-1) - 1); const d = 'Digit1Digit2Digit3Numpad1Numpad2Numpad3'.indexOf(e.code); if (d >= 0 && /\d$/.test(e.code)) answer(+e.code.slice(-1) - 1); if (e.code === 'Space') jump(); if (e.code === 'KeyV') { toggleCamera(); e.preventDefault(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (/Arrow|Space|Control/.test(e.code)) e.preventDefault(); } });
 ev(window, 'keyup', e => key[e.code] = false); ev(window, 'blur', () => { for (const k in key) key[k] = false; });
 ev(document, 'visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } else A.resume(); });
 let sid = null, lid = null, lx = 0, ly = 0, sx = 0, sy = 0; const stick = $('stick');
@@ -581,7 +585,7 @@ window.kantinPause = pause;
 window.kantinBack = () => { if (st === 'play') { pause(); return true; } if (st === 'scene') { SK.story.end(); return true; } if (st === 'shop') { resume(); return true; } if (st === 'fade' || st === 'scare') return true; if ($('ui').querySelector('.set')) { $('go').click(); return true; } if (st === 'load' || st === 'title' && $('ui').querySelector('.title')) return false; if (st === 'pause') { $('go').click(); return true; } title(); return true; };
 
 /* ---------- döngü ---------- */
-function vis() { if (st === 'finalrun') { SK.floorsG.forEach(g => g.visible = false); SK.outG.visible = false; itemsF.forEach(g => g.visible = false); for (const g of guards) { g.m.visible = false; g.cone.visible = false; } return; } const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), mx = Math.sign(P.x) * 20.5 - P.x, mz = -6 - P.z, md = Math.hypot(mx, mz), near = !menu() && Math.abs(P.x) > 12 && (md < 6 || (-Math.sin(P.yaw) * mx - Math.cos(P.yaw) * mz) / md > .15); /* komşu katlar yalnız merdivene bakarken çizilir */ SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on || FR.out) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = !(TK.kantinKontrol && g === guards[0]) && Math.abs(g.y - y) < 4.5 && (!(M.on || FR.out) || P.x < 30); }
+function vis() { if (st === 'finalrun') { SK.floorsG.forEach(g => g.visible = false); SK.outG.visible = false; itemsF.forEach(g => g.visible = false); for (const g of guards) { g.m.visible = false; g.cone.visible = false; } return; } const y = menu() ? view[1] - 1.7 : P.y, f = clamp(Math.round(y / 4), 0, 2), mx = Math.sign(P.x) * 20.5 - P.x, mz = -6 - P.z, md = Math.hypot(mx, mz), near = !menu() && Math.abs(P.x) > 12 && (md < 6 || (-Math.sin(P.yaw) * mx - Math.cos(P.yaw) * mz) / md > .15); /* komşu katlar yalnız merdivene bakarken çizilir */ SK.floorsG.forEach((g, i) => g.visible = i === f || near && Math.abs(i - f) < 2); SK.outG.visible = f === 0; if (M.on || FR.out) SK.floorsG.forEach((g, i) => g.visible = !i && P.x < 30); itemsF.forEach((g, i) => g.visible = SK.floorsG[i].visible); for (const g of guards) g.m.visible = !(TK.kantinciKontrol && g === guards[0] && (!thirdPerson || camOran * 4.35 < .9)) && Math.abs(g.y - y) < 4.5 && (!(M.on || FR.out) || P.x < 30); }
 function tick(dt) {
   if (st === 'finalrun') { tickFinalRun(dt); return; }
   t0 += dt; if (fxOn) for (const a of SK.anims) a(t0); for (const m of SK.flags) if (SK.outG.visible) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i); a.setZ(i, Math.sin(x * 3.4 + t0 * 4) * .1 * (.9 - x)); } a.needsUpdate = true; }
@@ -597,7 +601,7 @@ function tick(dt) {
   if (st === 'play') {
     updSchool(dt); if (st !== 'play') return;
     if (!SK.tut.frozen) time += dt; if (time > DAYLEN - C.day.warn && !belled) { belled = true; msg(T('Son {0} saniye!', C.day.warn)); S.hm(); }
-    updPlayer(dt); if (TK.kantinKontrol && guards[0]) { const r = guards[0]; r.x = P.x; r.y = P.y; r.z = P.z; r.r = P.yaw; r.sp = Math.hypot(P.vx, P.vz); r.md = P.running ? 'chase' : ''; r.m.position.set(r.x, r.y, r.z); r.m.rotation.y = r.r; r.m.userData.anim(dt, r.sp, r.md); for (const u of TK.hedefler()) if (!u.hidden && Math.abs(u.y - r.y) < 1.4 && Math.hypot(u.x - r.x, u.z - r.z) < 1.3) TK.yakala(u, r); } updAct(dt); if (st !== 'play') return; VL.tick(dt, { ders: !!les, disari: FR.out, mesgul: chaseN > 0 }); if (st !== 'play') return;
+    updPlayer(dt); if (TK.kantinciKontrol && guards[0]) { const r = guards[0]; r.x = P.x; r.y = P.y; r.z = P.z; r.r = P.yaw + Math.PI; r.sp = Math.hypot(P.vx, P.vz); r.md = P.running ? 'chase' : ''; r.m.position.set(r.x, r.y, r.z); r.m.rotation.y = r.r; r.m.userData.anim(dt, r.sp, r.md); for (const u of TK.hedefler()) if (!u.hidden && Math.abs(u.y - r.y) < 1.4 && Math.hypot(u.x - r.x, u.z - r.z) < 1.3) { W = u; const suc = guilt(r); W = P; if (suc > 0) TK.yakala(u, r); } /* eli boş öğrenci yakalanmaz */ } updAct(dt); if (st !== 'play') return; VL.tick(dt, { ders: !!les, disari: FR.out, mesgul: chaseN > 0 }); if (st !== 'play') return;
     if (FR.out) { if (TK.on && !TK.misafir) for (const g of guards) bak(g, dt); FR.tick(dt); if (st !== 'play') return; hudLive(dt); if (time >= DAYLEN) dayOver(); return; }
     if (SK.tut.on && SK.tut.update(dt, { yaw: P.yaw, x: P.x, z: P.z, kantin: P.y > 7 && P.z > 2.6 && Math.abs(P.x) < 10, crouch: P.cr > .5, bag: bag.length, hidden: !!P.hidden, banked: earned > 0 })) { save.tut = true; store(); msg(T('Öğretici bitti. İyi avlar!'), 3); } if (!TK.misafir) for (const g of guards) { bak(g, dt); if (st !== 'play') return; } for (const s of studs) updStud(s, dt); for (const g of guards) cone(g);
     tazele(dt);
@@ -645,7 +649,8 @@ async function boot() {
     get upgrades() { return D.upgrades.map(([k, n]) => ({ key: k, name: T(n), level: save[k], price: C.up[k][save[k]], detail: UPT[k](save[k]) })); },
     buy(k) { if (!D.upgrades.some(x => x[0] === k)) return { ok: false, message: 'Geçersiz yükseltme.' }; const p = C.up[k][save[k]]; if (p === undefined) return { ok: false, message: 'Bu yükseltme zaten tamamlandı.' }; if (save.money < p) return { ok: false, message: 'Yeterli paran yok.' }; save.money -= p; save[k]++; store(); S.bank(2); return { ok: true, message: T('{0} yükseltildi!', T(D.upgrades.find(x => x[0] === k)[1])) }; },
     get playing() { return st === 'play' && TK.on; },
-    get inGame() { return st === 'play'; }
+    get inGame() { return st === 'play'; },
+    acildi() { for (const k in key) key[k] = false; stopTouch(); unlock(); }, kapandi() { if (st === 'play') lock(); }
   };
   { const f = cb => fade(() => { st = 'play'; cb(); }), base = { P, scene, S, T, G, msg, say, sees, cone, fade: f, quest: n => quest(n), persist: store, get save() { return save; } };
     VL.init({ P, scene, S, G, msg, say, go, fade: f, get save() { return save; }, reason: () => veliWhy, emptyBag: () => { const n = bag.length; bag = []; return n; }, done: meetDone });

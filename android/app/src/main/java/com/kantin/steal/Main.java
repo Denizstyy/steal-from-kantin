@@ -133,8 +133,9 @@ public class Main extends Activity {
                     byte[] b = new byte[16384]; int n;
                     while ((n = in.read(b)) != -1) out.write(b, 0, n);
                     session.fsync(out);
-                    Intent status = new Intent(this, Main.class).setAction("com.kantin.steal.INSTALL_STATUS");
-                    android.app.PendingIntent pi = android.app.PendingIntent.getActivity(this, id, status,
+                    dinleKurulum();
+                    Intent status = new Intent(KURULUM).setPackage(getPackageName());
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(this, id, status,
                         android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
                     session.commit(pi.getIntentSender());
                 }
@@ -145,6 +146,36 @@ public class Main extends Activity {
                     .setPositiveButton("Tamam", null).show());
             }
         }).start();
+    }
+
+    private static final String KURULUM = "com.kantin.steal.INSTALL_STATUS";
+    private android.content.BroadcastReceiver kurulum;
+
+    /** Android kurulum onayını bu yayınla ister; onay ekranını açmazsak kurulum hiç başlamaz. */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // Android 13 öncesinde bu işaret yok.
+    private void dinleKurulum() {
+        if (kurulum != null) return;
+        kurulum = new android.content.BroadcastReceiver() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceive(android.content.Context c, Intent i) {
+                int durum = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE);
+                if (durum == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                    Intent onay = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                    if (onay != null) startActivity(onay);
+                } else if (durum != android.content.pm.PackageInstaller.STATUS_SUCCESS
+                        && durum != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED && !isFinishing()) {
+                    String neden = durum == android.content.pm.PackageInstaller.STATUS_FAILURE_CONFLICT
+                        || durum == android.content.pm.PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
+                        ? "Yüklü oyun başka bir anahtarla imzalanmış. Bir kez kaldırıp yeniden kurman gerekiyor; kaldırınca bu telefondaki kayıt silinir."
+                        : String.valueOf(i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE));
+                    new AlertDialog.Builder(Main.this).setTitle("Güncelleme kurulamadı").setMessage(neden).setPositiveButton("Tamam", null).show();
+                }
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(KURULUM);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(kurulum, f, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(kurulum, f);
     }
 
     private int compareVersions(String a, String b) {
@@ -270,6 +301,7 @@ public class Main extends Activity {
     @Override
     protected void onDestroy() {
         closeGame();
+        if (kurulum != null) { unregisterReceiver(kurulum); kurulum = null; }
         super.onDestroy();
     }
 

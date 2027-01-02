@@ -135,6 +135,10 @@ jobs:
             echo "mode=release" >> "$GITHUB_OUTPUT"
             echo "Valid release keystore detected."
           else
+            # Sırlar yoksa depodaki, hep aynı anahtarla imzalanmış APK yayınlanır (release/).
+            if [ -f "release/Steal-from-Kantin-v${{ needs.prepare.outputs.version }}.apk" ]; then
+              echo "mode=prebuilt" >> "$GITHUB_OUTPUT"; echo "Using the signed APK committed in release/."; exit 0
+            fi
             echo "::warning::Android signing secrets are missing or invalid. Building an installable debug-signed APK; it may not update an already-installed copy signed with another key."
             echo "mode=debug" >> "$GITHUB_OUTPUT"
           fi
@@ -142,6 +146,11 @@ jobs:
         env:
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
+          if [ "$SIGNING_MODE" = "prebuilt" ]; then
+            mkdir -p dist
+            cp "release/Steal-from-Kantin-v${{ needs.prepare.outputs.version }}.apk" dist/
+            exit 0
+          fi
           cd android
           chmod +x gradlew
           if [ "$SIGNING_MODE" = "release" ]; then

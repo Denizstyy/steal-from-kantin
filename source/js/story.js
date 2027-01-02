@@ -27,10 +27,10 @@ SK.story = {
       { id: 'board', title: 'Müdüre kanıtları sun', text: 'Gizli planı ve yazışmaları okul yönetimine teslim ediyorsun. Müdür yardımcısı görevinden alınıyor; Rıza Usta kantinin işletmesini resmen devralıyor.', lines: [['m', 'Planımın ortaya çıkacağını düşünmemiştim...'], ['k', 'Hakkımızı aradık ve kazandık. Bundan sonra her şey açık olacak.']] },
       { id: 'apprentice', title: 'Rıza Usta’nın çırağı ol', text: 'Rıza Usta’ya yardım etmeyi seçiyorsun. Okul sonrası kantinde çalışıp tarifleri öğreniyorsun. Yıllar sonra Altın Tost’un yeni ustası olarak tezgâhın başına geçiyorsun.', lines: [['k', 'Madem bu kadar meraklısın, yarın erkenden gel. Sana işin sırrını öğreteceğim.'], ['ece', 'Bence sana şimdiden Usta diye seslenmeye başlayalım!']] }
     ];
-    G.pick(G, 'ece', 'Şimdi ne yapacaksın? Bu karar kantinin geleceğini belirleyecek.', endings.map(e => e.title), k => {
+    SK.story.pick(G, 'ece', 'Şimdi ne yapacaksın? Bu karar kantinin geleceğini belirleyecek.', endings.map(e => e.title), k => {
       const e = endings[k], el = document.getElementById('ui');
       G.save.ending = e.id; G.persist();
-      G.say(G, 'lobi', e.lines, () => {
+      SK.story.say(G, 'lobi', e.lines, () => {
         const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
         box.className = 'talk'; p.textContent = SK.T(e.text); b.className = 'red'; b.textContent = SK.T('Sonucu gör'); b.onclick = cb;
         box.append(p, b); el.textContent = ''; el.className = 'scene'; el.append(box);

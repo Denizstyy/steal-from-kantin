@@ -1,3 +1,12 @@
+# V8.6.0: final açılıyor, hata düzeltmeleri
+
+- Cuma günü bitince oyun donmuyor: son seçim, kaçış sahnesi ve bitiş açılıyor.
+- Roleplay'de Kantinci seçen kişi Rıza Usta'yı oynuyor, arkadaşları da onu görüyor. Yalnızca suçüstü yakalar: eli boş öğrenciye dokunmaz.
+- Telefonda boşluk ve bütün harfler yazılıyor. Bilgisayarda T telefonu açıp kapatır, "Seslen" G tuşuna taşındı.
+- Üçüncü şahıs kamera duvara ve tavana girmiyor, karakter baktığı yöne dönüyor.
+- Uyarı kutuları ve 3. ŞAHIS düğmesi Telefon düğmesinin altında kalmıyor.
+- Android'de oyun içi güncelleme kurulum onayını gösteriyor. APK yine V8.2'deki kalıcı anahtarla imzalı. 8.5 ile 8.5.5 arası bir APK kuruluysa onu bir kez kaldırmak gerekir; kaldırınca o telefondaki kayıt silinir.
+
 # V8.5.4: üçüncü şahıs kamera ve oyuncu modeli
 
 - Oyun artık arkadan takip eden üçüncü şahıs kamerayla açılır; V tuşuyla birinci ve üçüncü şahıs arasında geçiş yapılır.

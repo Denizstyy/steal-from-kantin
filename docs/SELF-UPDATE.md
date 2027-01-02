@@ -17,4 +17,6 @@ Android only accepts an in-place update when the new APK is signed with the same
 - ANDROID_KEY_ALIAS
 - ANDROID_KEY_PASSWORD
 
-If these secrets are absent, CI builds a debug APK. A debug APK built on a fresh CI runner may not share the signing key with a previously installed APK, so Android may require uninstalling the old app before installing that build. Do not uninstall if you need to preserve app-private data. After stable signing is configured, keep the same keystore permanently.
+If these secrets are absent, CI publishes `release/Steal-from-Kantin-v<version>.apk` from the repository when it exists (built locally and signed with the permanent key).
+
+If that file is missing too, CI builds a debug APK. A debug APK built on a fresh CI runner may not share the signing key with a previously installed APK, so Android may require uninstalling the old app before installing that build. Do not uninstall if you need to preserve app-private data. After stable signing is configured, keep the same keystore permanently.

@@ -192,3 +192,9 @@ h1{font:400 clamp(44px,8.5vmin,84px)/.92 "Paytone One";margin:0;color:var(--crea
 /* Mobil kamera görünümü geçişi */
 #tview{right:108px;top:18px;width:76px;height:48px;border-radius:14px;font-size:11px;font-weight:800;letter-spacing:.2px;background:#1d3a31eF;color:#fff4dc;border:2px solid #f6b420;box-shadow:0 3px 10px #0006;z-index:4}
 #tview:active{transform:scale(.96)}
+/* kamera düğmesi Telefon düğmesinin altında kalmasın */
+#tview{right:164px;top:10px;height:46px}
+@media(max-width:560px){#tview{right:16px;top:112px;height:40px}}
+/* uyarı kutuları Telefon düğmesinin altında kaybolmasın */
+@media(min-width:561px){#strikes{top:64px;right:16px}#blaf{top:62px;right:150px}}
+@media(max-width:560px){#bphone{right:16px;top:62px}#strikes{top:112px;right:16px}#tview{top:152px}#blaf{top:200px;right:16px}#laflar{top:248px}}
