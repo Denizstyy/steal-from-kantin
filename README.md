@@ -24,7 +24,7 @@ curl -fsSL https://raw.githubusercontent.com/Denizstyy/steal-from-kantin/main/ku
 ```
 
 ## Android
-[Steal-from-Kantin-v8.6.0.apk](https://github.com/Denizstyy/steal-from-kantin/releases/download/v8.6.0/Steal-from-Kantin-v8.6.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
+[Steal-from-Kantin-v8.7.0.apk](https://github.com/Denizstyy/steal-from-kantin/releases/download/v8.7.0/Steal-from-Kantin-v8.7.0.apk) dosyasını telefona indirip aç. Android 8 veya üstü gerekir.
 
 ## Windows
 GitHub Actions sekmesindeki **Build Windows app** çalışması tamamlanınca `Steal-from-Kantin-Windows` artifact'inden Windows kurulum dosyasını indirebilirsin. Yerel derleme için:
@@ -46,7 +46,9 @@ Depoyu zip olarak indir, `source/index.html` dosyasını Chrome, Edge veya Firef
 Ana menüden "Arkadaşlarla oyna" seçilir, biri oda kurup kodu söyler. En çok 4 kişi, hepsinde aynı sürüm. İnternet gerekir; cihazlar birbirine doğrudan bağlanır, tanıştırma için ücretsiz PeerJS sunucusu kullanılır.
 
 ### Roleplay
-Oda kuran kişi **Normal çok oyunculu** veya **Roleplay** modunu seçebilir. Roleplay'de yalnızca kurucu Kantinci, Müdür veya Öğretmen rolünü seçer; odaya katılan herkes otomatik olarak Öğrenci olur. Normal çok oyunculu modun akışı korunur.
+**Tek başına:** ana menüden **Roleplay**'i aç, Kantinci, Öğretmen, Müdür veya Öğrenci seç. İnternet gerekmez. Yaramazlık yapanları kaçmadan suçüstü yakala.
+
+**Arkadaşlarla:** Oda kuran kişi **Normal çok oyunculu** veya **Roleplay** modunu seçebilir. Roleplay'de yalnızca kurucu Kantinci, Müdür veya Öğretmen rolünü seçer; odaya katılan herkes otomatik olarak Öğrenci olur. Normal çok oyunculu modun akışı korunur.
 
 ## Kontroller
 WASD yürü · Fare bak · Shift koş · Boşluk zıpla · C eğil · E basılı tut: çal, otur, saklan · 1 2 3 cevapla · P durdur · V kamera · T telefon · G seslen (arkadaşlarla)

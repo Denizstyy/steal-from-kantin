@@ -21,6 +21,7 @@
 | `firar.js` | Okuldan kaçış, arkadaşlar, dükkânlar, sokaktaki müdür yardımcısı. Trafik için `sabah.js` kullanılır |
 | `ag.js` | Oda kodu ve bağlantı (WebRTC, PeerJS). Oyun kuralı bilmez |
 | `takim.js` | Çok oyunculu: oda ekranı, arkadaş modelleri, mesajlar. Kurucu okulu yürütür, katılan yalnızca kendi hareketini yollar |
+| `rol.js` | Tek kişilik roleplay: roller, yaramazlık yapan öğrenciler, yakalama, nöbet sonu. Dünya kurulumu `game.js` içindeki `hazirla` ile yapılır |
 | `scare.js` | Jumpscare gösterimi, günlük sınır ve bekleme |
 | `game.js` | Oyun döngüsü, oyuncu, görevliler, arayüz, girdiler |
 

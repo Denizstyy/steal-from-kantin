@@ -1,7 +1,7 @@
 // Oyun dengesi ve grafik ayarlarının tek merkezi. Sayı değiştirmek için yalnızca bu dosyaya bak.
 window.SK = window.SK || {};
 SK.cfg = {
-  version: '8.6.0',
+  version: '8.7.0',
   test: /[?&]test\b/.test(location.search),   // yalnızca testlerde: SK.game açılır
 
   // plan: günün akışı, ['t' teneffüs | 'd' ders, saniye]; toplamı len olmalı
@@ -25,6 +25,8 @@ SK.cfg = {
   firar: { chase: 4.6, lose: 4, sus: 1.1, hat: .7 },
   // ag: kod uzunluğu, en çok kişi, saniyedeki durum mesajı, bağlanma süresi (sn), kişi başına hedef artışı, ıslık menzili
   ag: { kod: 5, max: 4, hiz: 12, bekle: 20, hedef: .6, islik: 13 },
+  // rol: tek kişilik nöbet. sure sn, hedef ilk nöbette yakalanacak kişi, kacan kaybettiren kaçış, calma suçun süresi, kos kaçış hızı (oyuncu koşusu 5,5)
+  rol: { sure: 180, hedef: 3, hedefMax: 8, hedefMudur: 5, kacan: 3, kisiMax: 3, calma: 2.4, kos: 3.5, kosArt: .15, kosMax: 4.6, pay: 5, odul: 15 },
   scare: { gap: 25, hide: .15, wc: .6, lab: .5, far: 18 },
   shop: { stock: .8, minStockRatio: 1.5, restockSec: 8 },
   look: { touch: .0062, mouse: .0023, drag: .005 },

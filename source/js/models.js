@@ -23,7 +23,7 @@ function char(o) { // yüzü +z yönüne bakar
   body.push([K(.2, .3), o.shirt, mtx(0, 1.12, 0, 0, 0, 0, fat, 1, .78 * fat)], [K(.17, .1), o.pants, mtx(0, .86, 0, 0, 0, 0, fat, 1, .8 * fat)], [Y(.07, .08, .12), sk, mtx(0, 1.42, 0)]);
   if (o.apron) body.push([B(.34, .62, .04), '#fffaf0', mtx(0, .98, .17 * fat, -.05)], [B(.2, .22, .03), '#fffaf0', mtx(0, 1.3, .165)], [B(.16, .12, .02), '#d8322a', mtx(0, .95, .2 * fat)], [T(.21 * fat, .012), '#fffaf0', mtx(0, 1.02, 0, Math.PI / 2, 0, 0, 1, .82, 1)]);
   if (o.tie) body.push([B(.05, .3, .02), o.tie, mtx(0, 1.18, .165)], [B(.14, .1, .02), '#fff', mtx(0, 1.36, .13)]);
-  if (o.jacket) body.push([B(.13, .5, .05), o.jacket, mtx(-.11, 1.1, .15, 0, .15)], [B(.13, .5, .05), o.jacket, mtx(.11, 1.1, .15, 0, -.15)]);
+  if (o.jacket) body.push([K(.2, .3), o.jacket, mtx(0, 1.12, -.028, 0, 0, 0, fat * 1.05, 1.01, .78 * fat)], [B(.13, .5, .05), o.jacket, mtx(-.11, 1.1, .15, 0, .15)], [B(.13, .5, .05), o.jacket, mtx(.11, 1.1, .15, 0, -.15)]);
   if (o.pack) body.push([B(.3, .38, .16), o.pack, mtx(0, 1.12, -.23)], [B(.22, .16, .06), '#ffffff', mtx(0, 1.04, -.32)]);
   if (o.sash) body.push([T(.24, .025), '#d8322a', mtx(0, 1.13, 0, .2, 0, .75, 1, 1.15, 1)]);
   // Small clothing details make role silhouettes easier to read at gameplay distance.

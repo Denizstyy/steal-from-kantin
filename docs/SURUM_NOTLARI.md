@@ -1,3 +1,10 @@
+# V8.7.0: tek kişilik roleplay
+
+- Ana menüde Roleplay düğmesi var. İnternet ya da arkadaş gerekmeden Kantinci, Öğretmen veya Müdür olunur. Öğrenci seçilirse bilinen hikâye başlar.
+- Kantinci kantini, Öğretmen lise sınıfını, Müdür bütün okulu korur. Yalnızca suçüstü yakalanır: üstüne koşarak ya da Yakala düğmesiyle (bilgisayarda E).
+- Nöbet en çok 180 saniye sürer, 3 kişi kaçarsa biter. Her nöbet biraz daha zor olur. Kazanılan para hikâyedeki cüzdana eklenir; gün, hedef ve çanta değişmez.
+- Ceketli görevlilerin ceketi artık arkadan da görünüyor.
+
 # V8.6.0: final açılıyor, hata düzeltmeleri
 
 - Cuma günü bitince oyun donmuyor: son seçim, kaçış sahnesi ve bitiş açılıyor.
